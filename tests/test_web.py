@@ -1,0 +1,94 @@
+import asyncio
+from contextlib import asynccontextmanager
+from hashlib import sha256
+from pathlib import Path
+from unittest.mock import patch
+
+import httpx
+import pytest
+
+from street_consistency import __main__ as cli, web
+from street_consistency.dataset import REFERENCE_SHA256
+
+TINY = Path(__file__).parent / "fixtures" / "tiny.ttl"
+pytestmark = pytest.mark.anyio
+
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
+
+
+@asynccontextmanager
+async def client_for(path):
+    app = web.create_app(path)
+    async with app.router.lifespan_context(app):
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1:8000"
+        ) as client:
+            yield client
+
+
+async def test_page_and_concurrent_reads_share_one_snapshot(tmp_path):
+    path = tmp_path / "café <b>.ttl"
+    path.write_bytes(TINY.read_bytes())
+    with patch.object(web, "load_dataset", wraps=web.load_dataset) as load:
+        async with client_for(path) as client:
+            home = await client.get("/")
+            assert home.status_code == 200
+            assert "StreetTrace" in home.text
+            first, second = await asyncio.gather(client.get("/dataset"), client.get("/dataset"))
+            assert first.status_code == second.status_code == 200
+            assert first.text == second.text
+            assert "café &lt;b&gt;.ttl" in first.text
+            assert str(tmp_path) not in first.text
+            assert sha256(TINY.read_bytes()).hexdigest() in first.text
+            for label, count in (("venues", 2), ("streets", 1), ("triples", 7)):
+                assert f'id="{label}">{count}</dd>' in first.text
+            for sample in (REFERENCE_SHA256, "2,604", "138,218", "SAM Urban Baker"):
+                assert sample not in first.text
+            await client.post("/retry")
+            assert (await client.get("/dataset")).text == first.text
+        load.assert_called_once()
+
+
+async def test_missing_file_can_be_restored_and_retried(tmp_path):
+    path = tmp_path / "restore.ttl"
+    async with client_for(path) as client:
+        missing = await client.get("/dataset")
+        assert missing.status_code == 200
+        assert "File not found" in missing.text
+        assert "--data" in missing.text
+        assert "/retry" in missing.text
+        path.write_bytes(TINY.read_bytes())
+        retry = await client.post("/retry")
+        assert retry.status_code == 303
+        assert httpx.URL(retry.headers["location"]).path == "/"
+        restored = await client.get("/dataset")
+        assert sha256(TINY.read_bytes()).hexdigest() in restored.text
+        assert "File not found" not in restored.text
+
+
+async def test_invalid_file_hides_partial_results_and_raw_input(tmp_path):
+    path = tmp_path / "broken.ttl"
+    path.write_bytes(TINY.read_bytes() + b"<do-not-echo> a .")
+    async with client_for(path) as client:
+        broken = await client.get("/dataset")
+        assert broken.status_code == 200
+        assert "Invalid Turtle" in broken.text
+        assert "do-not-echo" not in broken.text
+        assert str(tmp_path) not in broken.text
+        for label in ("venues", "streets", "triples"):
+            assert f'id="{label}"' not in broken.text
+
+
+def test_launcher_uses_selected_file_and_loopback(capsys):
+    with (
+        patch("sys.argv", ["street_consistency", "--data", str(TINY)]),
+        patch.object(cli, "create_app") as create_app,
+        patch.object(cli.uvicorn, "run") as run,
+    ):
+        cli.main()
+    create_app.assert_called_once_with(TINY)
+    run.assert_called_once_with(create_app.return_value, host="127.0.0.1", port=8000)
+    assert "http://127.0.0.1:8000/" in capsys.readouterr().out

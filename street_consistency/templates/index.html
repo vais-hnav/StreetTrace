@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block scripts %}<script defer src="/static/overview.js"></script>{% endblock %}
+{% block content %}
+  <main class="wrap">
+    <div class="lead">
+      <div>
+        <h1>Dataset overview</h1>
+        <p>A venue’s postal address and its linked street can differ. Start by checking the source file.</p>
+      </div>
+      <img src="/static/street.svg" alt="" width="324" height="96">
+    </div>
+    <div id="dataset" aria-live="polite">
+      {% include "dataset.html" %}
+    </div>
+    <footer>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v.1M12 11v6"/></svg>
+      The file stays on this computer. No websites are contacted and no records are changed.
+    </footer>
+  </main>
+{% endblock %}

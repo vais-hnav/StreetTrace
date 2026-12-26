@@ -1,0 +1,139 @@
+"""Serve a single snapshot to all tabs, including while RDFLib is parsing it."""
+
+import asyncio
+from contextlib import asynccontextmanager
+from hashlib import file_digest
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from .access import AdminAccess, AdminRequired, read_password, require_local_origin
+from .dataset import DEFAULT_DATA, Dataset, DatasetError, load_dataset
+
+PACKAGE = Path(__file__).resolve().parent
+templates = Jinja2Templates(directory=PACKAGE / "templates")
+
+
+def check_source(path: Path, dataset: Dataset) -> str:
+    """Compare the configured file with the snapshot without replacing the graph."""
+    try:
+        source = path.expanduser().resolve(strict=True)
+        if source != dataset.path or not source.is_file():
+            return "The source path changed. Restart StreetTrace to load the new file."
+        with source.open("rb") as stream:
+            digest = file_digest(stream, "sha256").hexdigest()
+    except (OSError, RuntimeError):
+        return "The source file is unavailable. Check the file and try again."
+    if digest != dataset.sha256:
+        return "The source file changed. Restart StreetTrace to load the new file."
+    return "The source file matches the loaded dataset."
+
+
+def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
+    async def read_file() -> Dataset | str:
+        try:
+            return await asyncio.to_thread(load_dataset, data)
+        except DatasetError as error:
+            return str(error)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        app.state.snapshot = asyncio.create_task(read_file())
+        yield
+        await app.state.snapshot
+
+    app = FastAPI(lifespan=lifespan, openapi_url=None)
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+    app.mount("/static", StaticFiles(directory=PACKAGE / "static"), name="static")
+    access = AdminAccess()
+
+    def render(
+        request: Request, template: str, result: Dataset | str | None = None,
+        *, status_code: int = 200, source_check: str | None = None,
+    ):
+        seconds_left = access.seconds_left(request)
+        return templates.TemplateResponse(
+            request=request,
+            name=template,
+            status_code=status_code,
+            context={
+                "filename": data.name,
+                "dataset": result if isinstance(result, Dataset) else None,
+                "error": result if isinstance(result, str) else None,
+                "admin_enabled": access.enabled,
+                "is_admin": seconds_left > 0,
+                "admin_seconds_left": seconds_left,
+                "source_check": source_check,
+            },
+            headers={
+                "Cache-Control": "no-store",
+                "Content-Security-Policy": "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+            },
+        )
+
+    @app.get("/", response_class=HTMLResponse)
+    async def overview(request: Request):
+        task = app.state.snapshot
+        return render(request, "index.html", task.result() if task.done() else None)
+
+    @app.get("/dataset", response_class=HTMLResponse)
+    async def dataset(request: Request):
+        # A tab closing mid-load must not cancel the shared parse.
+        result = await asyncio.shield(app.state.snapshot)
+        return render(request, "dataset.html", result)
+
+    @app.post("/retry")
+    async def retry():
+        # The browser can retry a failed load, never select a path or replace a loaded graph.
+        task = app.state.snapshot
+        if task.done() and isinstance(task.result(), str):
+            app.state.snapshot = asyncio.create_task(read_file())
+        return RedirectResponse("/", status_code=303)
+
+    @app.exception_handler(AdminRequired)
+    async def need_login(request: Request, error: AdminRequired):
+        message = (
+            "Sign in to Admin mode and try the action again."
+            if access.enabled else "Admin mode is unavailable on this server."
+        )
+        return render(request, "login.html", message, status_code=403)
+
+    @app.get("/login", response_class=HTMLResponse)
+    async def login_form(request: Request):
+        if not access.enabled or access.seconds_left(request):
+            return RedirectResponse("/", status_code=303)
+        return render(request, "login.html")
+
+    @app.post("/login", dependencies=[Depends(require_local_origin)])
+    async def login(request: Request):
+        if not access.enabled:
+            raise AdminRequired
+        response = RedirectResponse("/", status_code=303)
+        if access.sign_in(request, await read_password(request), response):
+            return response
+        return render(request, "login.html", "Incorrect password. Try again.", status_code=401)
+
+    @app.post("/logout", dependencies=[Depends(require_local_origin)])
+    async def logout(request: Request):
+        response = RedirectResponse("/?signed_out=1", status_code=303)
+        access.sign_out(request, response)
+        return response
+
+    admin = APIRouter(
+        prefix="/admin", dependencies=[Depends(require_local_origin), Depends(access.require_admin)]
+    )
+
+    @admin.post("/check-source", response_class=HTMLResponse)
+    async def verify_source(request: Request):
+        result = await asyncio.shield(app.state.snapshot)
+        if isinstance(result, str):
+            return render(request, "index.html", result)
+        message = await asyncio.to_thread(check_source, data, result)
+        return render(request, "index.html", result, source_check=message)
+
+    app.include_router(admin)
+    return app

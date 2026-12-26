@@ -1,0 +1,10 @@
+@prefix schema: <https://schema.org/> .
+@prefix moto: <https://motores.ai/ontology/> .
+
+<cafe-a> a schema:FoodEstablishment, schema:CafeOrCoffeeShop ;
+    schema:name "Café am Platz"@de, "Square Café"@en .
+
+# Same name, different ID. Repeating a statement adds no new triple.
+<cafe-b> a schema:FoodEstablishment ; schema:name "Café am Platz"@de .
+<cafe-b> a schema:FoodEstablishment .
+<street-a> a moto:Street .

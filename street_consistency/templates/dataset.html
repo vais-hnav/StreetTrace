@@ -1,0 +1,90 @@
+{% macro check() -%}
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m7.5 12 3 3.1 6-6.2"/></svg>
+{%- endmacro %}
+{% if dataset %}
+  <section class="panel" aria-labelledby="name">
+    <div class="identity">
+      <div>
+        <p class="eyebrow">Local dataset</p>
+        <h2 id="name">{% if dataset.is_reference %}Niedersachsen food venues{% else %}{{ filename }}{% endif %}</h2>
+      </div>
+      <span class="badge" role="status">{{ check() }} Loaded</span>
+    </div>
+    <dl class="counts">
+      <div>
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11v10h16V11M3 9l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM9 9l1-6m5 6-1-6M9 21v-6h6v6"/></svg>Venues</dt>
+        <dd id="venues">{{ "{:,}".format(dataset.venue_count) }}</dd>
+      </div>
+      <div>
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3 4h15l3 3-3 3H3zM21 13H6l-3 3 3 3h15z"/></svg>Street entries</dt>
+        <dd id="streets">{{ "{:,}".format(dataset.street_count) }}</dd>
+      </div>
+      <div>
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="18" r="3"/><circle cx="19" cy="18" r="3"/><path d="m6.5 15.4 4-7.8m3 0 4 7.8M8 18h8"/></svg>Triples</dt>
+        <dd id="triples">{{ "{:,}".format(dataset.triple_count) }}</dd>
+      </div>
+    </dl>
+    {% if not dataset.venue_count %}
+      <p class="notice">No food establishments found. Check that the selected file uses <code>https://schema.org/FoodEstablishment</code> for venues.</p>
+    {% endif %}
+    <details>
+      <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>How the counts work</summary>
+      <p>Each food establishment counts once by its ID, even if it has several names. Street entries also count by ID, so two streets with the same name can both count.</p>
+      <p>A triple is one statement in the graph, such as a venue having a name. Repeating the same statement adds nothing to the total.</p>
+    </details>
+  </section>
+  <section class="panel source" aria-labelledby="source-title">
+    <h2 id="source-title">Source file</h2>
+    <dl class="metadata">
+      <div>
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v13H5zM14 3v6h5M8 13h8m-8 4h6"/></svg>Filename</dt>
+        <dd><strong>{{ filename }}</strong><small>Turtle · {{ "{:,}".format(dataset.size_bytes) }} bytes</small></dd>
+      </div>
+      <div>
+        <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3 6 21M18 3l-4 18M4 8h17M3 16h17"/></svg>SHA-256</dt>
+        <dd class="digest">
+          <code id="checksum">{{ dataset.sha256 }}</code>
+          <button type="button" id="copy" aria-label="Copy SHA-256 checksum" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M5 16a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2"/></svg>
+            <span>Copy</span>
+          </button>
+          <span id="feedback" role="status" class="sr"></span>
+        </dd>
+      </div>
+    </dl>
+    {% if dataset.is_reference %}
+      <p class="match">{{ check() }} Checksum matches the reference snapshot.</p>
+    {% else %}
+      <p class="notice">This file has a different checksum from the reference snapshot. The counts above come from this file.</p>
+    {% endif %}
+    {% if is_admin %}
+      <div class="check-source">
+        <form method="post" action="/admin/check-source">
+          <button>Check source file</button>
+          <p>Compare the file on disk with the copy loaded in StreetTrace.</p>
+        </form>
+        {% if source_check %}<p role="status" id="source-check-result">{{ source_check }}</p>{% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% elif error %}
+  <section class="panel problem" role="alert">
+    <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 21h20ZM12 10v4m0 3v.2"/></svg>Couldn’t load the dataset</h2>
+    <p><strong>{{ filename }}</strong></p>
+    <p>{{ error }}</p>
+    <p>Fix the file at the same location and try again. To use a different file, stop the server with <kbd>Ctrl+C</kbd> and restart it with the correct path.</p>
+    <code>python -m street_consistency --data "path/to/your-file.ttl"</code>
+    <form method="post" action="/retry"><button>Try again</button></form>
+  </section>
+{% else %}
+  <section class="panel loading" role="status">
+    <h2><span class="spinner"></span>Loading dataset…</h2>
+    <p>Reading <strong>{{ filename }}</strong> and counting records.</p>
+    <noscript><p>Refresh this page in a few seconds to see the result.</p></noscript>
+  </section>
+  <section class="panel problem" id="connection-error" role="alert" hidden>
+    <h2>Connection lost</h2>
+    <p>Check that the local server is running and reload this page.</p>
+    <a href="/">Reload page</a>
+  </section>
+{% endif %}

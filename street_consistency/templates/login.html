@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Admin sign in{% endblock %}
+{% block content %}
+  <main class="wrap login">
+    <a href="/" class="back">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+      Back to overview
+    </a>
+    <section class="panel" aria-labelledby="login-title">
+      <h1 id="login-title">Admin sign in</h1>
+      <p>Use the password set for this local StreetTrace server.</p>
+      {% if error %}<p role="alert" id="login-error">{{ error }}</p>{% endif %}
+      {% if admin_enabled %}
+        <form action="/login" method="post">
+          <label for="password">Admin password</label>
+          <input type="password" id="password" name="password" required autocomplete="current-password"
+            {% if error %}aria-invalid="true" aria-describedby="login-error"{% endif %}>
+          <button>Sign in</button>
+        </form>
+      {% endif %}
+    </section>
+  </main>
+{% endblock %}
