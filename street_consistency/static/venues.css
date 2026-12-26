@@ -124,3 +124,11 @@ html:has(dialog[open]) { overflow:hidden }
   .lookup.show .lead > :not(.offline) { display:none }
   .lookup.show .offline { position:absolute; right:0; top:4px }
 }
+.candidate { margin:20px 0; overflow-wrap:anywhere; font-size:14px }
+.candidate h3 { margin:0 0 6px; font-size:17px }
+.candidate p { margin:10px 0; color:var(--ink) }
+.links { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr)); gap:8px; margin:12px 0 }
+.links > div { background:#f3f6f4; padding:12px; border-radius:8px }
+.links code { display:block; font-size:13px }
+.links b { display:block; margin-top:6px }
+.candidate .pending { padding:10px 12px; background:#fff0d9; color:#783907; border-radius:8px }

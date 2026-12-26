@@ -72,12 +72,15 @@ class Directory:
                            values(node, SDO.addressLocality), values(node, SDO.postalCode))
 
         streets = {node: read_street(node) for node in graph.subjects(RDF.type, STREET)}
+        from .comparison import Method, street_name
+
+        self.streets = streets
         self.street_index = defaultdict(set)
         for street in streets.values():
             for city in street.cities:
                 for name in street.names:
                     if key(name):
-                        self.street_index[city, key(name)].add(street.id)
+                        self.street_index[city, street_name(name, Method.EXPANDED)].add(street.id)
 
         paths = defaultdict(lambda: (set(), set()))
         for venue, address, street in graph.query(PATHS):

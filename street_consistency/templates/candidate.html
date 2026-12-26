@@ -1,0 +1,29 @@
+{% macro street_id(value) -%}
+  {% set prefix, slash, suffix = value.rpartition("/") %}
+  <code>{{ prefix }}{{ slash }}<wbr>{{ suffix }}</code>
+{%- endmacro %}
+<section class="candidate" aria-label="Possible correction">
+  <h3>Possible correction</h3>
+  <small>City ID · {{ current.cities|join(" / ") or "Missing" }}</small>
+  <p>{{ proposal.reason }}</p>
+  {% if proposal.matches is not none %}
+  <div class="links">
+    <div><small>Current link</small>
+      <b>{{ current.streets[0].names|join(" / ") }}</b>{{ street_id(current.streets[0].id) }}
+    </div>
+    <div><small><span class="target">{{ "Proposed link" if proposal.target else "Graph matches" }}</span> · {{ proposal.matches|length }} ID{{ "s" if proposal.matches|length != 1 else "" }}</small>
+      {% for s in proposal.matches %}<b>{{ s.names|join(" / ") }}</b>{{ street_id(s.id) }}{% else %}No replacement{% endfor %}
+    </div>
+  </div>
+  {% endif %}
+  {% if proposal.neighbours %}
+    <small>Other venues linked there with the same postal street and postcode</small>
+    {% for v in proposal.neighbours %}<small>{{ v.title }} · {{ v.addresses[0].postal|join(" / ") }} · {{ v.short_id }}</small>{% endfor %}
+  {% endif %}
+  {% if proposal.target %}
+    <p class="pending" role="status">◷ Pending · Defer until an editor confirms the branch, dated website evidence and exact street ID.</p>
+  {% elif comparisons.expanded.status != "agree" %}
+    <p>⚠ Blocked · Defer this change.</p>
+  {% endif %}
+  {% if proposal.matches %}<small>A website can support an address. It cannot identify a street ID.</small>{% endif %}
+</section>

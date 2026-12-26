@@ -166,6 +166,13 @@ function prepareWebsite(confirmed) {
       if (!response.ok) throw Error();
       const data = await response.json();
       if (sequence !== id || data.venue !== selected || data.request_id !== id) return;
+      const state = detail.querySelector(".pending");
+      if (state && (data.status === "conflict" || data.postal_match === "differs")) {
+        state.textContent = data.linked_match === "matches"
+          ? "⚠ Blocked · Website supports the current link. Investigate a possible postal error."
+          : "⚠ Blocked · Resolve conflicting website evidence before proposing a change.";
+        detail.querySelector(".target").textContent = "Graph match only";
+      }
       report.textContent = data.address || data.reason;
       const note = document.createElement("small");
       note.textContent = [data.address && data.reason, data.method, data.checked].filter(Boolean).join(" · ");

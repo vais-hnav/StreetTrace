@@ -21,6 +21,7 @@ from . import website
 from .access import AdminAccess, AdminRequired, read_password, require_local_origin
 from .comparison import LABELS, Method, compare
 from .dataset import DEFAULT_DATA, Dataset, DatasetError, load_dataset
+from .candidate import inspect_link
 from .venues import Directory
 from .scan import GROUPS, audit, scan
 
@@ -175,6 +176,7 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
         comparisons = {rule: compare(current, rule) for rule in Method} if current else {}
         return render(request, "matches.html", matches=shown, total=len(matches),
                       checksum=app.state.snapshot.result().sha256, current=current, labels=LABELS, method=method, comparisons=comparisons,
+                      proposal=inspect_link(directory, current) if current else None,
                       statuses=statuses, counts=counts)
 
     @app.post("/retry")

@@ -94,3 +94,9 @@ StreetTrace reads up to three HTML pages within ten seconds, allowing at most 2 
 The website row shows a source, UTC time, extraction method and comparison or a reason to check manually. The extractor reads JSON-LD and simple visible contact blocks with German postcodes. It checks business identity, locality, postcode and house number separately from street names. Script-rendered pages, uncertain identities and conflicting addresses may leave the result unresolved. A listed site does not prove ownership or identify a street ID.
 
 After selecting a venue in Admin mode, expand **Record manual observation**. Enter the observed branch address, source URL, date and method. The server stores each observation with the venue ID and input checksum under `outputs/observations/` outside the web root. Saving leaves the graph untouched.
+
+### Inspect a possible correction
+
+In either mode, enable Offline and open SAM Urban Baker in Tarmstedt. Look below the comparisons. The candidate panel always uses Expanded, even with Basic selected. It requires a single postal address and current typed street in the venue’s exact city. It shows every matching street ID before testing uniqueness. The reference file has one match for SAM, none for Ali Baba and five for Neptun in Wiesmoor.
+
+A website can contradict the postal record or support its spelling. It cannot choose an ID. Check the branch, date and street identity separately. Run `.venv/bin/python tests/browser_candidate.py` with the reference file to exercise the panel and a simulated contradiction.

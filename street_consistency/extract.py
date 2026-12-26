@@ -109,7 +109,7 @@ def assess(venue, evidence):
         if len(values) != 1:
             return "unknown"
         return "matches" if name in values else "differs"
-    return dict(status="found", source=e.source, method=e.method,
+    return dict(status="found", postal_match=relation(comparison.postal), linked_match=relation(comparison.linked), source=e.source, method=e.method,
                 address=f"{e.street}, {e.postcode} {e.town}",
                 reason=f"Name, town, postcode and house number match. Postal street {relation(comparison.postal)}. "
                        f"Linked street {relation(comparison.linked)}. Listed site ownership is unconfirmed.")
