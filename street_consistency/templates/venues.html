@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Venue lookup{% endblock %}
+{% block scripts %}
+  <link rel="stylesheet" href="/static/venues.css">
+  <script defer src="/static/venues.js"></script>
+{% endblock %}
+{% block content %}
+<main class="wrap lookup">
+  <div class="lead">
+    <div><h1>Venue lookup</h1><p>Inspect postal addresses and street links in the local directory.</p></div>
+    <a href="/">Dataset overview</a>
+  </div>
+  <button id="back" type="button">‹ Back to venues</button>
+  <div class="workspace">
+    <aside class="panel" aria-label="Venue search">
+      <form id="search" role="search">
+        <label for="q">Venue</label>
+        <input id="q" name="q" type="search" placeholder="Name, town or ID" autocomplete="off">
+        <label for="town">Town</label>
+        <input id="town" name="town" type="search" placeholder="All towns" autocomplete="off">
+        <button type="submit" hidden>Open a single match</button>
+      </form>
+      <div id="results"><p class="message" role="status">Loading venues…</p></div>
+      <noscript>Enable JavaScript to search this file.</noscript>
+    </aside>
+    <section class="panel" id="detail" aria-label="Selected venue" tabindex="-1"></section>
+  </div>
+  <div id="announcement" class="sr" role="status"></div>
+  <footer>Offline · {{ filename }} · Listed websites have not been opened.</footer>
+</main>
+{% endblock %}

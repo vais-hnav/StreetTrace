@@ -2,9 +2,9 @@
 
 StreetTrace helps editors investigate conflicting street addresses in an RDF knowledge graph. A venue may appear in a postal search and disappear when the directory follows its linked street.
 
-**Available now.** The local app opens a Turtle file, shows its checksum and counts venues, streets and triples. User mode is read-only. An administrator can sign in to check whether the source has changed since it was loaded. Both modes leave the file untouched.
+**Available now.** The local app opens a Turtle file, shows its checksum and counts venues, streets and triples. Both User and Admin modes support offline venue lookup. An administrator can sign in to check whether the source has changed since it was loaded. Both modes leave the file untouched.
 
-**Planned.** Venue and street search, website checks for a selected branch, admin review and verified export to a new Turtle dataset. The [interactive preview](design/preview.html) illustrates the future workflow with seven examples. Open it locally to try it without a server.
+**Planned.** Street search, website checks for a selected branch, admin review and verified export to a new Turtle dataset. The [interactive preview](design/preview.html) illustrates the future workflow with seven examples. Open it locally to try it without a server.
 
 ## Run locally
 
@@ -28,6 +28,14 @@ The real data stays outside Git. Obtain an authorized copy through the course, s
 
 The reference snapshot has 2,604 venues, 2,261 streets and 138,218 triples. A missing or invalid file produces a message with recovery instructions.
 
+### Find a venue
+
+Select **Find a venue** or open [Venue lookup](http://127.0.0.1:8000/venues). Enter part of a name, town or the full identifier. Use the Town field to narrow the results. Select a row to inspect it. On a phone, **Back to venues** or Escape returns to the selected result.
+
+Try **SAM Urban Baker** in **Tarmstedt**. The postal path follows `schema:address` to the address node and reads `schema:streetAddress` (Poststraße 1). The linked path follows `schema:streetAddress` directly from the venue to a street and reads its `schema:name` (Hauptstraße). Expand **Inspect graph identifiers** to see where each value came from. Listed `schema:URL` values appear as text. No website is contacted.
+
+For a fictional example, launch with `--data tests/fixtures/venues.ttl` and search for **Dorf Café**. Two IDs share that name.
+
 ### Enable Admin mode
 
 The server starts in **User mode**. With no password configured it offers no sign-in. For **Admin mode**, stop the server and use this command from the project root. It prompts privately for a password for this run. Use a unique local password. For the course file, omit the `--data` argument and its value.
@@ -45,6 +53,7 @@ Choose **Admin sign in**, enter the same password and select **Check source file
 .venv/bin/python -m pip install -r requirements-dev.txt
 .venv/bin/python -m pytest -q
 .venv/bin/python tests/browser_check.py
+.venv/bin/python tests/browser_venues.py
 ```
 
-The browser checks use headless Google Chrome with a temporary profile. For Playwright Chromium, run `.venv/bin/python -m playwright install chromium` and set `BROWSER_CHANNEL=""` before the browser command. Screenshots go to `outputs/ui/phase-1/`. The suite can run with only the fixture. The full reference checks require the local course snapshot.
+The browser checks use headless Google Chrome with a temporary profile. For Playwright Chromium, run `.venv/bin/python -m playwright install chromium` and set `BROWSER_CHANNEL=""` before the browser command. Screenshots go to `outputs/ui/`. Reference tests and the venue browser checks require the local course snapshot.

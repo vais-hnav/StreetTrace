@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from hashlib import file_digest
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, FastAPI, Request
+from fastapi import APIRouter, Depends, FastAPI, Query, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -13,6 +13,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .access import AdminAccess, AdminRequired, read_password, require_local_origin
 from .dataset import DEFAULT_DATA, Dataset, DatasetError, load_dataset
+from .venues import Directory
 
 PACKAGE = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=PACKAGE / "templates")
@@ -43,6 +44,7 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.snapshot = asyncio.create_task(read_file())
+        app.state.directory = None
         yield
         await app.state.snapshot
 
@@ -53,7 +55,7 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
 
     def render(
         request: Request, template: str, result: Dataset | str | None = None,
-        *, status_code: int = 200, source_check: str | None = None,
+        *, status_code: int = 200, source_check: str | None = None, **extra,
     ):
         seconds_left = access.seconds_left(request)
         return templates.TemplateResponse(
@@ -68,6 +70,7 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
                 "is_admin": seconds_left > 0,
                 "admin_seconds_left": seconds_left,
                 "source_check": source_check,
+                **extra,
             },
             headers={
                 "Cache-Control": "no-store",
@@ -85,6 +88,25 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
         # A tab closing mid-load must not cancel the shared parse.
         result = await asyncio.shield(app.state.snapshot)
         return render(request, "dataset.html", result)
+
+    @app.get("/venues", response_class=HTMLResponse)
+    async def venue_page(request: Request):
+        return render(request, "venues.html")
+
+    @app.get("/lookup", response_class=HTMLResponse)
+    async def lookup(request: Request, q: str = "", town: str = "", selected: str = "",
+                     limit: int = Query(40, ge=1)):
+        snapshot = await asyncio.shield(app.state.snapshot)
+        if isinstance(snapshot, str):
+            return render(request, "dataset.html", snapshot)
+        if app.state.directory is None:
+            app.state.directory = asyncio.create_task(asyncio.to_thread(Directory, snapshot.graph))
+        directory = await asyncio.shield(app.state.directory)
+        matches = directory.search(q, town)
+        shown = matches[:limit]
+        current = next((v for v in shown if str(v.id) == selected), None)
+        return render(request, "matches.html", matches=shown, total=len(matches),
+                      current=current or (shown[0] if shown else None))
 
     @app.post("/retry")
     async def retry():

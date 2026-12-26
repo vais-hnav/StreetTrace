@@ -121,6 +121,13 @@ dt svg { color: #55756a }
   margin-top: 7px;
 }
 details { margin: 10px 0 -12px }
+.dataset-actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; justify-content: space-between }
+.dataset-actions details { margin-bottom: 0 }
+.lookup-link {
+  display: inline-flex; gap: 12px; align-items: center; padding: 8px 16px; margin-top: 12px;
+  background: var(--pine); text-decoration: none; color: white; border-radius: 8px;
+}
+.lookup-link:hover { background: var(--teal) }
 summary, button, a {
   cursor: pointer;
   min-height: 44px;

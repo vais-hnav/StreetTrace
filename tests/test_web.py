@@ -92,3 +92,16 @@ def test_launcher_uses_selected_file_and_loopback(capsys):
     create_app.assert_called_once_with(TINY)
     run.assert_called_once_with(create_app.return_value, host="127.0.0.1", port=8000)
     assert "http://127.0.0.1:8000/" in capsys.readouterr().out
+
+
+async def test_lookup_html_groups_branches_and_escapes_values():
+    async with client_for(TINY.with_name("venues.ttl")) as client:
+        assert "/venues" in (await client.get("/dataset")).text
+        results = await client.get("/lookup", params={"q": "Café", "town": "Altdorf"})
+        assert "1 venue" in results.text
+        assert "https://example.org/p1" in results.text
+        assert "Example Lane 7" in results.text
+        assert "https://example.org/cafe" in results.text
+        assert 'href="https://example.org' not in results.text
+        escaped = await client.get("/lookup", params={"q": "Tea"})
+        assert "&lt;b&gt;Tea&lt;/b&gt;" in escaped.text

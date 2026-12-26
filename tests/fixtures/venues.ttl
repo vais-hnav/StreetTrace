@@ -1,0 +1,16 @@
+@prefix s: <https://schema.org/> .
+@prefix m: <https://motores.ai/ontology/> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex: <https://example.org/> .
+
+ex:a a s:FoodEstablishment ; s:name "Dorf Café"@de, "Village Café"@en ;
+    s:URL "https://example.org/cafe"^^xsd:anyURI ;
+    s:containedInPlace ex:city ; s:address ex:p1, ex:p2 ; s:streetAddress ex:r1, ex:r2 .
+ex:b a s:FoodEstablishment ; s:name "Dorf Café"@de ;
+    s:url "ignored" ; s:address [ s:streetAddress "" ; s:addressLocality "Neudorf" ] .
+ex:c a s:FoodEstablishment ; s:name "<b>Tea</b>" ; s:URL "https://example.org/cafe"^^xsd:anyURI .
+ex:p1 s:streetAddress "Beispielstraße 5"@de ; s:addressLocality "Altdorf" ; s:postalCode "01234" .
+ex:p2 s:streetAddress "Example Lane 7" ; s:addressLocality "Newtown" ; s:postalCode "12345" .
+ex:r1 a m:Street ; s:name "Beispielstraße" ; s:containedInPlace ex:city .
+ex:r2 a m:Street ; s:name "Example Lane" ; s:containedInPlace ex:other .
+ex:r3 a m:Street ; s:name "Beispielstraße" ; s:containedInPlace ex:city .

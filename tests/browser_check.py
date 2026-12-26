@@ -85,6 +85,8 @@ def check_overview(page, url, source):
     page.keyboard.press("Space")
     expect(page.locator("details p").first).to_be_hidden()
     page.keyboard.press("Tab")
+    expect(page.locator(".lookup-link")).to_be_focused()
+    page.keyboard.press("Tab")
     expect(page.locator("#copy")).to_be_focused()
     expect(page.locator("#copy")).to_have_css("outline-width", "3px")
     page.keyboard.press("Enter")
