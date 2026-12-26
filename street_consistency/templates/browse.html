@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "badge.html" import status_label with context %}
+{% block title %}{{ "Street search" if is_street else "Directory" }}{% endblock %}
+{% block scripts %}
+<link rel="stylesheet" href="/static/venues.css">
+<script defer src="/static/browse.js"></script>
+{% endblock %}
+{% block content %}
+<main class="wrap browse">
+  {% include "nav.html" %}
+  <div class="lead"><h1>{{ self.title() }}</h1><a href="/">Dataset overview</a></div>
+  <form class="panel criteria">
+    <label>Town<input name="town" value="{{ town }}" {% if is_street %}required{% endif %}></label>
+    {% if is_street %}
+    <label>Street<input name="street" value="{{ street }}" required></label>
+    {% if group %}<input type="hidden" name="group" value="{{ group }}">{% endif %}
+    {% else %}
+    <label>Venue or ID<input name="q" value="{{ q }}"></label>
+    {% endif %}
+    <label>Spelling rule<select name="method">
+      {% for rule in ['basic','expanded'] %}<option value="{{ rule }}" {% if method==rule %}selected{% endif %}>{{ rule|title }}</option>{% endfor %}
+    </select></label>
+    <label>Comparison<select name="status"><option value="">All results</option>
+      {% for k,label in labels.items() %}<option value="{{ k }}" {% if status==k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select></label>
+    <button>{{ "Search" if is_street else "Apply" }}</button><a href="{{ request.url.path }}">Reset</a>
+  </form>
+  {% if ready %}
+    {% if is_street %}
+      <div class="groups">
+        {% for k,title in titles.items() %}
+        <a href="{{ link(group=k,page=1,status='') }}" {% if group==k %}aria-current="true"{% endif %}>{{ title }}<b>{{ groups[k]|length }}</b></a>
+        {% endfor %}
+      </div>
+      <p>Groups cover the whole town. Neither means neither path matches this street. A record can still have missing or ambiguous data.</p>
+      {% if group %}<a href="{{ link(group='',page=1,status='') }}">All groups</a>{% endif %}
+    {% endif %}
+    <section class="panel scan">
+      <h2>{{ titles.get(group, "All groups") if is_street else "Directory scan" }}</h2>
+      <p>{% for k,label in labels.items() %}{{ label }} {{ counts[k] }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+      <div class="range" role="status">
+        <b>{{ start+1 if total else 0 }}–{{ start+rows|length }} of {{ total }}</b>
+        {% if not is_street %}<a href="{{ request.url.replace(path='/audit.json') }}">Download filtered comparisons (JSON)</a>{% endif %}
+      </div>
+      {% for v, result in rows %}
+        <button class="record" value="{{ v.id }}" aria-haspopup="dialog">
+          <span><strong>{{ v.title }}</strong><small>{{ v.short_id }}{% for a in v.addresses %} · {{ a.towns|join(' / ') }}{% endfor %}</small></span>
+          <span><small>Postal</small>{{ v.addresses|map(attribute='postal')|sum(start=())|join(' / ') or "—" }}</span>
+          <span><small>Linked</small>{{ v.streets|map(attribute='names')|sum(start=())|join(' / ') or "—" }}</span>
+          {{ status_label(result.status) }}
+        </button>
+      {% else %}<p>No matches. Change the search or reset the filters.</p>{% endfor %}
+      <div class="range">
+        {% if start %}<a href="{{ link(page=start//size) }}">Previous page</a>{% endif %}
+        {% if start+size < total %}<a href="{{ link(page=start//size+2) }}">Next page</a>{% endif %}
+      </div>
+    </section>
+  {% else %}<p>Enter a town and street to see which venues match by postal address or linked street.</p>{% endif %}
+  <dialog aria-label="Venue details" data-method="{{ method }}">
+    <form method="dialog"><button autofocus>‹ Back to results</button></form>
+    <div id="contents" aria-live="polite"></div>
+  </dialog>
+  <footer>Offline · {{ filename }}</footer>
+</main>
+{% endblock %}

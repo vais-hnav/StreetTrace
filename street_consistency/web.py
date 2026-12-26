@@ -1,13 +1,14 @@
 """Serve a single snapshot to all tabs, including while RDFLib is parsing it."""
 
 import asyncio
+import json
 from collections import Counter
 from contextlib import asynccontextmanager
 from hashlib import file_digest
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, FastAPI, Query, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import Response, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -16,6 +17,7 @@ from .access import AdminAccess, AdminRequired, read_password, require_local_ori
 from .comparison import LABELS, Method, compare
 from .dataset import DEFAULT_DATA, Dataset, DatasetError, load_dataset
 from .venues import Directory
+from .scan import GROUPS, audit, scan
 
 PACKAGE = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=PACKAGE / "templates")
@@ -95,16 +97,47 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
     async def venue_page(request: Request):
         return render(request, "venues.html", labels=LABELS)
 
+    async def get_directory():
+        snapshot = await asyncio.shield(app.state.snapshot)
+        if isinstance(snapshot, str):
+            return snapshot
+        if app.state.directory is None:
+            app.state.directory = asyncio.create_task(asyncio.to_thread(Directory, snapshot.graph))
+        return await asyncio.shield(app.state.directory)
+
+    @app.get("/street")
+    @app.get("/directory")
+    @app.get("/audit.json")
+    async def browse(request: Request, method: Method = Method.BASIC, town: str = "",
+                     street: str = "", q: str = "", group: str = "", status: str = "",
+                     page: int = Query(1, ge=1)):
+        directory = await get_directory()
+        if isinstance(directory, str):
+            return render(request, "index.html", directory)
+        is_street = request.url.path == "/street"
+        ready = not is_street or bool(town.strip() and street.strip())
+        rows, counts, groups = scan(directory, method, town, street if is_street else None,
+                                    group if is_street else "", status, "" if is_street else q)
+        if request.url.path == "/audit.json":
+            return Response(json.dumps(audit(rows, method), ensure_ascii=False),
+                            media_type="application/json", headers={
+                                "Content-Disposition": "attachment; filename=streettrace-audit.json",
+                                "Cache-Control": "no-store"})
+        size = 25
+        start = (min(page, max(1, (len(rows)+size-1)//size))-1)*size
+        return render(request, "browse.html", rows=rows[start:start+size], total=len(rows),
+                      start=start, size=size, labels=LABELS, method=method, status=status,
+                      counts=counts, groups=groups, group=group, titles=GROUPS, ready=ready,
+                      town=town, street=street, q=q, is_street=is_street,
+                      link=request.url.include_query_params)
+
     @app.get("/lookup", response_class=HTMLResponse)
     async def lookup(request: Request, q: str = "", town: str = "", selected: str = "",
                      limit: int = Query(40, ge=1), method: Method = Method.BASIC,
                      status: str = "all"):
-        snapshot = await asyncio.shield(app.state.snapshot)
-        if isinstance(snapshot, str):
-            return render(request, "dataset.html", snapshot)
-        if app.state.directory is None:
-            app.state.directory = asyncio.create_task(asyncio.to_thread(Directory, snapshot.graph))
-        directory = await asyncio.shield(app.state.directory)
+        directory = await get_directory()
+        if isinstance(directory, str):
+            return render(request, "dataset.html", directory)
         matches = directory.search(q, town)
         statuses = {v.id: compare(v, method).status for v in matches}
         counts = Counter(statuses.values())

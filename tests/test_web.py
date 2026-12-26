@@ -105,3 +105,15 @@ async def test_lookup_html_groups_branches_and_escapes_values():
         assert 'href="https://example.org' not in results.text
         escaped = await client.get("/lookup", params={"q": "Tea"})
         assert "&lt;b&gt;Tea&lt;/b&gt;" in escaped.text
+
+
+async def test_scan_and_audit():
+    async with client_for(TINY.with_name("venues.ttl")) as client:
+        for path in ["/directory", "/street?street=Beispielstraße&town=Altdorf&group=both"]:
+            page = await client.get(path)
+            assert "Beispielstraße 5" in page.text
+        audit = (await client.get("/audit.json?method=expanded&status=ambiguous")).json()
+        assert len(audit) == 1
+        assert audit[0]["rule"] == "expanded"
+        assert audit[0]["addresses"][0]["postal"] == ["Beispielstraße 5"]
+        assert "websites" not in audit[0]

@@ -1,0 +1,16 @@
+{% macro status_label(status) -%}
+  <span class="badge {{ status }}">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+    {% if status == "agree" %}
+      <circle cx="12" cy="12" r="9.5"/><path d="m7.5 12 3 3.1 6-6.2"/>
+    {% elif status == "disagree" %}
+      <path d="M12 3 2 21h20ZM12 10v4m0 3v.2"/>
+    {% elif status == "missing" %}
+      <circle cx="12" cy="12" r="9.5"/><path d="M8 12h8"/>
+    {% else %}
+      <circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2l-2 2v1m0 3v.2"/>
+    {% endif %}
+    </svg>
+    {{ labels[status] }}
+  </span>
+{%- endmacro %}

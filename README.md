@@ -4,7 +4,7 @@ StreetTrace helps editors investigate conflicting street addresses in an RDF kno
 
 **Available now.** The local app opens a Turtle file, shows its checksum and counts venues, streets and triples. Both User and Admin modes support offline venue lookup. An administrator can sign in to check whether the source has changed since it was loaded. Both modes leave the file untouched.
 
-**Planned.** Street search, website checks for a selected branch, admin review and verified export to a new Turtle dataset. The [interactive preview](design/preview.html) illustrates the future workflow with seven examples. Open it locally to try it without a server.
+**Planned.** Website checks for a selected branch, admin review and verified export to a new Turtle dataset. The [interactive preview](design/preview.html) illustrates the future workflow with seven examples. Open it locally to try it without a server.
 
 ## Run locally
 
@@ -73,6 +73,13 @@ Choose **Admin sign in**, enter the same password and select **Check source file
 .venv/bin/python -m pytest -q
 .venv/bin/python tests/browser_check.py
 .venv/bin/python tests/browser_venues.py
+.venv/bin/python tests/browser_scan.py
 ```
 
 The browser checks use headless Google Chrome with a temporary profile. For Playwright Chromium, run `.venv/bin/python -m playwright install chromium` and set `BROWSER_CHANNEL=""` before the browser command. Screenshots go to `outputs/ui/`. Reference tests and the venue browser checks require the local course snapshot.
+
+### Street and directory views
+
+Open [Street](http://127.0.0.1:8000/street), enter Wiesmoor and Hauptstraße and switch to Expanded. Select **Linked only** to see Ali Baba. Its postal street is Kornblumenweg 2. Open the row and press Escape or **Back to results** to return to the same selection.
+
+[Directory](http://127.0.0.1:8000/directory) scans the whole local file. Filter by town, venue and comparison, then page through 25 rows at a time. Download the matching rows across all pages as JSON with the original values and IDs, normalized names, rule version, status and reason. Both views work offline.

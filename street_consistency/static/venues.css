@@ -78,3 +78,37 @@
   .rule { grid-template-columns: 1fr; gap: 8px; padding: 10px }
   .rule-title { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap }
 }
+nav, .range, .criteria { display:flex; align-items:center; gap:16px; flex-wrap:wrap }
+nav { margin-top:16px; border-bottom:1px solid var(--line) }
+nav a, .browse a { display:inline-flex; align-items:center; text-underline-offset:3px }
+nav a { padding:0 12px; text-decoration:none }
+nav a[aria-current] { border-bottom:3px solid var(--teal) }
+.lookup.show nav { display:none }
+nav + .lead { padding-top:18px }
+.criteria { align-items:end; padding:18px; margin-bottom:18px }
+.criteria label { font-size:14px; font-weight:600; flex:1 1 155px; min-width:0 }
+.criteria input,.criteria select { display:block; font:inherit; font-weight:400; margin-top:6px; width:100%; min-height:44px; padding:8px; border:1px solid #bdcdc6; color:inherit; background:white; border-radius:8px }
+.criteria button,.groups a[aria-current] { background:var(--pine); color:white }
+.groups { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:12px }
+.groups a { padding:14px 18px; background:white; border:1px solid var(--line); border-radius:12px; justify-content:space-between; text-decoration:none }
+.groups b { font-size:25px }
+.browse p { color:var(--muted); font-size:14px; margin-top:6px }
+.scan { margin-top:18px }
+.range { justify-content:space-between; margin:12px 0 }
+.record { text-align:left; width:100%; display:grid; grid-template-columns:2fr 1fr 1fr 155px; gap:14px; border:0; border-top:1px solid var(--line); padding:14px; border-radius:0; color:var(--ink); overflow-wrap:anywhere }
+.record[aria-current],.groups a:hover:not([aria-current]) { background:#e2f2eb }
+.record small { font-weight:400 }
+.record .badge { justify-self:start }
+dialog { width:min(820px,96%); padding:12px; border:0; border-radius:14px; color:var(--ink); background:#f3f6f4 }
+dialog form { margin-bottom:10px }
+dialog::backdrop { background:#10393288 }
+html:has(dialog[open]) { overflow:hidden }
+@media(max-width:850px) {
+  .record,.groups { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .record span:first-child,.record .badge { grid-column:1/-1 }
+  .browse .lead { flex-wrap:wrap; gap:0 }
+  .groups a { padding:10px; gap:6px }
+  nav { gap:3px }
+  nav a { padding:0 9px }
+  .criteria { gap:10px }
+}
