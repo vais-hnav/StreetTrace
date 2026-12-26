@@ -1,4 +1,5 @@
 <h2 tabindex="-1">{{ "Verified copy" if report else "Confirm approved links" }}</h2>
+{% if batch.synthetic %}<p class="notice">Fictional demonstration · synthetic data only</p>{% endif %}
 <p>Original loaded · <strong>{{ batch.source }}</strong></p>
 <code>{{ batch.input_sha256 }}</code>
 <p><strong>{{ batch.changes|length }} approved · {{ batch.unresolved }} unresolved</strong></p>
@@ -26,8 +27,8 @@
   {% for item in change.evidence %}
   <p><b>{{ item.address }}</b> · {{ item.method }} · {{ item.observed }}<small>{{ item.source }}</small></p>
   {% endfor %}
-  <small>− Current street link</small><code>{{ change.plan.before }}</code>
-  <small>+ Replacement street link</small><code>{{ change.plan.after }}</code>
+  <small>− Current · {{ change.plan.linked|join(" / ") }}</small><code>{{ change.plan.before }}</code>
+  <small>+ Replacement · {{ change.plan.proposed|join(" / ") }}</small><code>{{ change.plan.after }}</code>
 </article>
 {% else %}
 <p class="notice">No approved changes. Review eligible proposals in Venue first.</p>

@@ -178,3 +178,41 @@ async def test_signout_during_verification(client, monkeypatch):
     resume.set()
     assert (await task).status_code == 403
     assert not list(web.EXPORTS.iterdir())
+
+
+async def test_duplicate_reading_and_history_integrity(client):
+    await decide(client)
+    path, = web.OBSERVATIONS.glob("*.json")
+    observation = json.loads(path.read_bytes())
+    assert (await client.post("/admin/observations", json=observation)).status_code == 200
+    assert list(web.OBSERVATIONS.iterdir()) == [path]
+    assert (await client.post(PREVIEW)).status_code == 200
+    record, = web.REVIEWS.glob("*/decision-*.json")
+    record.write_text(record.read_text().replace("Synthetic tester", "Changed"))
+    selection = {k: observation[k] for k in ("venue", "checksum")}
+    assert (await client.post("/admin/preview", json=selection)).status_code == 409
+
+
+async def test_offline_export_of_automatic_evidence(client, monkeypatch):
+    visits = []
+
+    async def fictional_page(session, url, site):
+        visits.append(str(url))
+        return url, "<h1>Fictional Café</h1><address>Teststraße 4, 01234 Testdorf</address>"
+
+    monkeypatch.setattr(web.website, "read_page", fictional_page)
+    selection = dict(checksum=sha256(SOURCE).hexdigest(), venue="https://example.org/cafe")
+    checked = await client.post("/check", json=dict(selection, request_id=1))
+    assert checked.json()["status"] == "found"
+    preview = await client.post("/admin/preview", json=selection)
+    form = BeautifulSoup(preview.text, "html.parser").form
+    body = dict(selection, action="approve", reviewer="Synthetic tester", confirmed=True,
+                preview=form["data-preview"], proposal=form["data-proposal"],
+                reason="Fictional ex:new uniquely matches Teststraße in ex:city.")
+    assert (await client.post("/admin/decisions", json=body)).status_code == 201
+    assert (await client.post(CREATE, json=await ticket(client))).status_code == 200
+    assert visits == ["https://example.org/cafe"]
+    report, = web.EXPORTS.glob("*.json")
+    assert json.loads(report.read_bytes())["changes"][0]["evidence"][0]["method"] == "Visible text"
+    report.write_text("changed after verification")
+    assert (await client.get(CREATE + "/" + report.name)).status_code == 409

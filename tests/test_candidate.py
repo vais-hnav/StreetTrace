@@ -1,5 +1,6 @@
 import pytest
-from rdflib import Graph, Namespace, RDF, SDO, Literal
+import rdflib
+from rdflib import Graph, Namespace, RDF, Literal
 
 from street_consistency.candidate import inspect_link
 from street_consistency.dataset import DEFAULT_DATA, STREET
@@ -10,13 +11,13 @@ EX = Namespace("https://example.org/")
 
 
 @pytest.mark.parametrize("extra", [
-    (EX.new, SDO.containedInPlace, EX.other),
-    (EX.new, SDO.name, Literal("Another")),
-    (EX.wrong, SDO.containedInPlace, EX.city),
-    (EX.old, SDO.containedInPlace, EX.other),
-    (EX.cafe, SDO.streetAddress, EX.other),
-    (EX.cafe, SDO.containedInPlace, EX.other),
-    (EX.cafe, SDO.address, EX.other),
+    (EX.new, rdflib.SDO.containedInPlace, EX.other),
+    (EX.new, rdflib.SDO.name, Literal("Another")),
+    (EX.wrong, rdflib.SDO.containedInPlace, EX.city),
+    (EX.old, rdflib.SDO.containedInPlace, EX.other),
+    (EX.cafe, rdflib.SDO.streetAddress, EX.other),
+    (EX.cafe, rdflib.SDO.containedInPlace, EX.other),
+    (EX.cafe, rdflib.SDO.address, EX.other),
 ])
 def test_ambiguous_or_wrong_city(extra):
     graph = Graph().parse("tests/fixtures/review.ttl")

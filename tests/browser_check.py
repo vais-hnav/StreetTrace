@@ -42,6 +42,18 @@ def server(*args, password=""):
                 process.terminate()
 
 
+def guard_offline(page, errors):
+    def intercept(route):
+        url = route.request.url
+        if not url.startswith("http://127.0.0.1:") or url.split("?")[0].endswith("/check"):
+            errors.append(url)
+            route.abort()
+        else:
+            route.continue_()
+    page.route("**/*", intercept)
+    page.on("pageerror", lambda exc: errors.append(str(exc)))
+
+
 def capture(page, name):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
     for control in page.locator("summary:visible, button:visible, a:visible").all():

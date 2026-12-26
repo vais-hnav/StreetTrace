@@ -4,7 +4,7 @@ import secrets
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
-from browser_check import SOURCE, server
+from browser_check import SOURCE, guard_offline, server
 
 
 def check(page, url, mode, width):
@@ -58,9 +58,7 @@ if __name__ == "__main__" and SOURCE.exists():
         browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL", "chrome") or None)
         page = browser.new_page()
         page.set_default_timeout(6500)
-        page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(url)
-                   else (errors.append(r.request.url), r.abort()))
-        page.on("pageerror", lambda e: errors.append(str(e)))
+        guard_offline(page, errors)
         for mode in ["User", "Admin"]:
             if mode == "Admin":
                 page.goto(url + "login")

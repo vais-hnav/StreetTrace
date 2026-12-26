@@ -6,7 +6,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from browser_check import SOURCE, server
+from browser_check import SOURCE, guard_offline, server
 
 OUTPUT = Path("outputs/ui/phase-3")
 
@@ -142,16 +142,9 @@ def main():
     with sync_playwright() as pw, server(password=password) as url:
         browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL", "chrome") or None)
         context = browser.new_context(viewport={"width": 1440, "height": 900}, has_touch=True)
-        def local_only(route):
-            if route.request.url.startswith(url):
-                route.continue_()
-            else:
-                errors.append(route.request.url)
-                route.abort()
-        context.route("**/*", local_only)
         page = context.new_page()
         page.set_default_timeout(7000)
-        page.on("pageerror", lambda exc: errors.append(str(exc)))
+        guard_offline(page, errors)
         checks(page, url, "User")
         page.locator(".mode a").click()
         page.get_by_label("Admin password").fill(password)
@@ -161,6 +154,7 @@ def main():
         page.get_by_role("button", name="Sign out").click()
         expect(page.locator(".mode")).to_contain_text("User mode")
         zoom = browser.new_page(viewport={"width": 720, "height": 450}, device_scale_factor=2)
+        guard_offline(zoom, errors)
         zoom.goto(url + "venues")
         zoom.locator("#offline").check()
         search(zoom, "sam urban", "Tarmstedt", "SAM Urban")

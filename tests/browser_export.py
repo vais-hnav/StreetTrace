@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 
 from playwright.sync_api import expect, sync_playwright
 from browser_candidate import login
-from browser_check import server
+from browser_check import guard_offline, server
 
 OUTPUT = Path("outputs/ui/phase-8").resolve()
 SOURCE = Path("tests/fixtures/export.ttl").resolve()
@@ -21,6 +21,11 @@ def capture(page, label):
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         for control in page.locator("button:visible, a:visible").all():
             assert control.bounding_box()["height"] >= 44
+        if label in ("confirm", "verified"):
+            expect(page.locator("#export")).to_contain_text("Fictional demonstration")
+            expect(page.locator("#export")).to_contain_text("Altweg")
+            expect(page.locator("#export")).to_contain_text("Teststr.")
+            page.locator("#export").screenshot(path=OUTPUT / f"report-{label}-{width}.png")
         page.screenshot(path=OUTPUT / f"{label}-{width}.png", full_page=True)
 
 
@@ -91,8 +96,7 @@ if __name__ == "__main__":
         page = browser.new_page()
         page.set_default_timeout(6000)
         forbidden = []
-        page.on("request", lambda r: forbidden.append(r.url) if
-                not r.url.startswith("http://127.0.0.1:") or r.url.endswith("/check") else None)
+        guard_offline(page, forbidden)
         with chdir(path), server("--data", source, password=password) as url:
             ttl = check(page, url, password, path)
         with chdir(path), server("--data", ttl) as url:

@@ -23,6 +23,7 @@ def check(page, url, width, admin):
     expect(page.locator(".option")).to_have_count(2)
     page.locator("#q").press("Enter")
     expect(page.locator(".lookup")).not_to_have_attribute("aria-busy", "true")
+    expect(page.locator(".result-count")).to_contain_text("Choose a venue")
     assert not waiting
 
     def finish(route, address):

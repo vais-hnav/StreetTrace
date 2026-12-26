@@ -93,6 +93,7 @@ def batch(snapshot, directory, root, observations, automatic):
             state = "pending" if inspect_link(directory, venue).target else "blocked"
         remaining[state or status] += 1
     return dict(source=snapshot.path.name, input_sha256=snapshot.sha256, rule=review.RULE,
+                synthetic=bool(venues) and all(v.startswith("https://example.org/") for v in venues),
                 changes=changes, unresolved=sum(remaining.values()), remaining=dict(remaining))
 
 

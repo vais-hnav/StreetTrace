@@ -266,9 +266,12 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
         access.require_admin(request)
         try:
             OBSERVATIONS.mkdir(parents=True, exist_ok=True, mode=0o700)
+            for path in OBSERVATIONS.glob("*.json"):
+                if json.loads(path.read_bytes()) == observation.model_dump(mode="json"):
+                    return Response(status_code=200)
             with (OBSERVATIONS / f"{uuid4()}.json").open("x", encoding="utf-8") as file:
                 file.write(observation.model_dump_json())
-        except OSError:
+        except (ValueError, OSError):
             raise HTTPException(500, "Could not save observation.") from None
         return {"saved": True}
 

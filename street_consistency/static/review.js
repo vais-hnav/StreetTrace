@@ -16,6 +16,13 @@ function setupReview(detail, selection) {
     open.focus();
   }
 
+  detail.addEventListener("evidencechanged", () => {
+    if (content.firstElementChild) {
+      close();
+      status.textContent = "Evidence changed. Reopen the preview before deciding.";
+    }
+  });
+
   async function send(path, body) {
     const response = await post(path, {...selection, ...body});
     if (response.status === 403) {

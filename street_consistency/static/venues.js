@@ -47,6 +47,13 @@ async function update(action = "search") {
     if (action === "more") document.querySelectorAll(".option")[oldCount]?.focus();
     const single = document.getElementById("results").dataset.total === "1";
     const confirmed = (action === "open" && params.get("selected") === selected) || (action === "submit" && single);
+    if (action === "submit" && current && !single) {
+      const hint = document.createElement("small");
+      hint.textContent = "Choose a venue below. No website checked.";
+      document.querySelector(".result-count").append(hint);
+      message.textContent = count + ". " + hint.textContent;
+      hint.scrollIntoView({block: "nearest"});
+    }
     if (current) prepareWebsite(confirmed);
     if (current && confirmed) {
       if (phone.matches) {
@@ -137,12 +144,15 @@ function prepareWebsite(confirmed) {
     const editor = manual.querySelector("form");
     editor.onsubmit = async event => {
       event.preventDefault();
-      const feedback = editor.querySelector("small");
+      const feedback = editor.querySelector("[role=status]");
       editor.querySelector("button").disabled = true;
       try {
         const response = await post("/admin/observations", {...selection, ...Object.fromEntries(new FormData(editor))});
         if (!response.ok) throw Error();
-        feedback.textContent = "Saved locally. The graph is unchanged.";
+        feedback.textContent = response.status === 200
+          ? "Already saved. No duplicate was added."
+          : "Saved locally. The graph is unchanged.";
+        if (response.status === 201) detail.dispatchEvent(new Event("evidencechanged"));
       } catch {
         feedback.textContent = "Not saved. Check your session, date and source URL.";
       } finally {

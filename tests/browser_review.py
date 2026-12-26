@@ -9,7 +9,7 @@ from tempfile import TemporaryDirectory
 
 from playwright.sync_api import expect, sync_playwright
 from browser_candidate import login
-from browser_check import server
+from browser_check import guard_offline, server
 
 OUTPUT = Path("outputs/ui/phase-7").resolve()
 SOURCE = Path("tests/fixtures/review.ttl").resolve()
@@ -69,7 +69,12 @@ def check(page, url, password, path):
         press("Save observation")
         expect(page.locator(".manual")).to_contain_text("Saved locally")
 
+    preview()
     observe()
+    expect(page.locator(".candidate")).to_contain_text("Evidence changed")
+    expect(page.locator(".review form")).to_have_count(0)
+    press("Save observation")
+    expect(page.locator(".manual")).to_contain_text("Already saved")
     preview()
     expect(page.locator(".review")).to_contain_text("Deferred")
     expect(page.locator(".review")).to_contain_text("Teststraße 4, 01234 Testdorf")
@@ -84,7 +89,10 @@ def check(page, url, password, path):
     page.locator("textarea").fill("Teststraße is linked to ex:new only in ex:city.")
     page.get_by_label("I verified").check()
     page.get_by_label("Approve", exact=True).check()
-    observe()
+    item = json.loads(next(path.rglob("observations/*.json")).read_bytes())
+    item["observed"] = "2025-01-02"
+    result = page.request.post(url + "admin/observations", data=item, headers={"Origin": url.rstrip("/")})
+    assert result.status == 201
     press("Save decision")
     expect(page.locator(".candidate")).to_contain_text("Preview changed")
     assert len(list(path.rglob("decision-*.json"))) == 1
@@ -118,8 +126,10 @@ if __name__ == "__main__":
         browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL", "chrome") or None)
         page = browser.new_page(viewport=dict(width=1440, height=900))
         page.set_default_timeout(5000)
-        page.on("pageerror", lambda exc: print(exc))
+        errors = []
+        guard_offline(page, errors)
         with chdir(path), server("--data", str(source), password=password) as url:
             check(page, url, password, path)
         assert list(path.rglob("*.ttl")) == [source] and source.read_bytes() == SOURCE.read_bytes()
         browser.close()
+        assert not errors, errors

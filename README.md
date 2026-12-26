@@ -6,7 +6,9 @@ StreetTrace helps editors investigate conflicting street addresses in an RDF kno
 
 Administrators can preview link changes, record private decisions and export a verified copy.
 
-The [interactive preview](design/preview.html) illustrates the future workflow with seven examples. Open it locally to try it without a server.
+The [interactive preview](design/preview.html) illustrates the lookup workflow with seven examples. Open it locally to try it without a server.
+
+**Labeling the assessment?** Start with the [blind review instructions](#blind-review) before using any searches or opening predictions. Keep the assessment and demo separate.
 
 ## Run locally
 
@@ -77,6 +79,9 @@ Choose **Admin sign in**, enter the same password and select **Check source file
 .venv/bin/python tests/browser_venues.py
 .venv/bin/python tests/browser_scan.py
 .venv/bin/python tests/browser_website.py
+.venv/bin/python tests/browser_candidate.py
+.venv/bin/python tests/browser_review.py
+.venv/bin/python tests/browser_export.py
 ```
 
 The browser checks use headless Google Chrome with a temporary profile. For Playwright Chromium, run `.venv/bin/python -m playwright install chromium` and set `BROWSER_CHANNEL=""` before the browser command. Screenshots go to `outputs/ui/`. Reference tests and the venue browser checks require the local course snapshot.
@@ -128,3 +133,59 @@ The original stays loaded. To inspect the copy, stop the server and use the exac
 ```
 
 For an isolated, offline fictional demonstration run `.venv/bin/python tests/browser_export.py`. It uses disposable records, reopens the copy and checks Teststraße and Altweg. The fictional café moves to Teststraße, the neighbour stays on Altweg, the bakery remains pending and the station still lacks address data. Screenshots stay in `outputs/ui/phase-8/`.
+
+## Offline demo
+
+Install the development dependencies and Chrome once using the Test section. Run the server with `--data tests/fixtures/export.ttl`, open [Venue](http://127.0.0.1:8000/venues) and select **Offline** before opening a result. Choose **Fictional Café**. Compare the raw values, open graph identifiers and inspect the one same-city candidate. In Street, use Testdorf and Expanded. Altweg has three linked venues, Teststraße has none. The two postal counts are one and two. No live site is needed.
+
+For the whole simulated workflow run `.venv/bin/python tests/browser_export.py`. This checks the Admin confirmation, verified downloads, logout and reopened searches without persisting a decision in your application. Compare the desktop and phone screenshots under `outputs/ui/phase-8/`. The final linked counts are two on Altweg and one on Teststraße. The postal counts stay the same. Run `.venv/bin/python tests/browser_review.py` for cancellation, deferral, missing evidence, stale submission and rejection. The browser scripts block external requests and website checks during these fictional runs.
+
+## Blind review
+
+Keep the worksheets, source snapshots, labels and scores local. The course data and a reviewer are needed for a real assessment. No labels or real scores ship with the project. Run these commands from the project root. With the reference file in place, prepare a sample **once**, or use the existing files under `outputs/evaluation/`.
+
+```sh
+.venv/bin/python -m street_consistency.evaluation prepare
+```
+
+Open **review.csv first** before searching these venues or viewing the other sheets. Import UTF-8 comma-separated files as text, including postcodes and dates. Keep the original row order, headers and provided fields. Edit only the blank columns described below. Save as UTF-8 CSV. The sample manifest records input checksum, rule version and ordered IDs. Use the same `--data` and `--out` for every step if overriding the defaults. Preparation refuses to overwrite an existing sample.
+
+### 1. Compare street names in review.csv
+
+Use the 15 venues in Blender, Borkum and Dahlenburg, five per town. Ignore house numbers when judging street names. Multiple values are separated by a vertical bar. Fill **label** and optionally **notes**. Judge the two printed names independently of which address is actually correct.
+
+| label | Meaning |
+|---|---|
+| agree | Both names refer to the same street, allowing ordinary spelling variants. |
+| disagree | Both names are clear and refer to different streets. |
+| missing | Either street value is absent or blank. |
+| ambiguous | The available text has competing interpretations or insufficient clarity. |
+
+### 2. Read the branch pages in websites.csv
+
+Use the same 15 IDs. Do this before seeing automatic results. Never fill gaps from graph text. For this assessment the extractor runs on one saved page per venue. This measures extraction from the same content the reviewer saw. It does not evaluate live navigation across multiple pages.
+
+- **access** takes `no_url` if no site is listed, `unavailable` if a listed page cannot be obtained, or `saved`. For no URL leave the remaining evidence blank. For unavailable enter the check **date** as YYYY-MM-DD and explain the failure in **notes**.
+- For saved pages, enter the final **source** URL on the listed domain and the **date**. Save the exact HTML reviewed in UTF-8 under the specified **page** filename next to the sheet, up to 2 MiB. Keep the files private. No automatic fetching occurs.
+- Enter **branch** as `yes` for a confirmed branch and complete address, `no` if the page only covers other branches, or `unclear` if uncertain or incomplete. Check the business and location independently of street agreement. Only for yes, enter the published **address** as `Street 4, 01234 Town`. Preserve the published spelling. In **other_branches** list any known addresses of other branches on the page, in the same format separated by `|`. Describe uncertainty in **notes**.
+
+### 3. Assess exact links in repairs.csv
+
+This separate sample takes up to five eligible venues in ascending full venue ID order outside the assessment and development towns. Selection is fixed before checking sources. Leave every judgment field empty for an unreviewed case. For each reviewed case, fill **address_verdict** for the branch address and **target_verdict** for that specific proposed ID. Use `supported`, `contradicted` or `undecidable` for each. Record the independent **source**, **date** (YYYY-MM-DD) and **notes** explaining both judgments. Address evidence alone cannot establish the exact ID. If the segment cannot be distinguished, use undecidable. These judgments never authorize edits.
+
+### Freeze and score
+
+Only after a person completes the first two sheets, freeze the labels and saved-page checksums. Use `--reviewer self` instead of `independent` if you labeled your own work. Do not mix synthetic data into this assessment.
+
+```sh
+.venv/bin/python -m street_consistency.evaluation freeze --reviewer independent
+.venv/bin/python -m street_consistency.evaluation score
+```
+
+Keep `frozen.json` unchanged. The scorer rejects mismatched sample fields, changed labels and changed page bytes. The local `scores.json` reports the following results.
+
+- For each spelling rule, the four-by-four table has human rows and predicted columns. Disagreement is the positive class. Misses include missing and ambiguous predictions. Regressions list IDs correct under Basic and incorrect under Expanded.
+- Website results distinguish listed URLs, accessible pages, branch labels, extractions and abstention reasons. Correct requires the complete reviewed address, ignoring case and whitespace. Wrong branch means a known other address or a result from a page labeled no. Unclear extractions without a known wrong branch are excluded from reviewed precision. Usable coverage counts correct results across all 15.
+- A repair is supported only when both judgments support it. Either contradiction overrides uncertainty. Show supported over decidable and reviewed over sampled, keeping undecidable cases separate. Zero denominators are reported as `not measurable`. These small samples cannot establish graph-wide accuracy.
+
+For an offline rehearsal without human data, run `.venv/bin/python -m pytest -q tests/test_evaluation.py -k synthetic`. The rehearsal uses temporary fictional data and synthetic labels. It does not score the reserved venues.

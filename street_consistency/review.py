@@ -122,9 +122,11 @@ def review(directory, venue, selection, session, root, observations, automatic):
         elif path.read_bytes() != content:
             raise HTTPException(409, "Private proposal files changed. Check the local records.")
     history = [json.loads(p.read_bytes()) for p in sorted(folder.glob("decision-*.json"))]
-    if any(entry["plan"] != plan or entry["action"] not in ("approve", "reject", "defer")
+    if any(entry["plan"] != plan or entry["proposal"] != plan["id"] or entry["action"] not in ("approve", "reject", "defer")
            for entry in history):
         raise HTTPException(409, "Decision history does not match this proposal.")
+    for entry in history:
+        verify_record(root, entry)
     items = []
     for path in sorted(observations.glob("*.json")):
         item = json.loads(path.read_bytes())
