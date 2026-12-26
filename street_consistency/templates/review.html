@@ -1,0 +1,51 @@
+<h3 data-state="{{ state }}" tabindex="-1">Private review · {{ {"pending":"Pending","defer":"Deferred","reject":"Rejected","approve":"Approved"}[state] }}</h3>
+<p>{{ venue.title }} · {{ plan.rule }}</p>
+<div class="links">
+  <div><small>Postal address</small><b>{{ venue.addresses[0].postal|join(" / ") }}</b>
+    {{ venue.addresses[0].postcodes|join(" / ") }} {{ venue.addresses[0].towns|join(" / ") }}
+    <small>Linked street</small><b>{{ venue.streets[0].names|join(" / ") }}</b>
+    <code>{{ plan.old }}</code></div>
+  <div><small>Branch website</small>
+    {% for item in evidence %}
+      <b>{{ item.address }}</b><small>{{ item.checked or item.observed }} · {{ item.method }}</small>
+      <span>{{ item.source }}</span>
+    {% else %}No recorded address{% endfor %}
+    {% if automatic and automatic.status != "found" %}
+      <small>{{ automatic.reason }} · {{ automatic.source }} · {{ automatic.checked }} · {{ automatic.method }}</small>
+    {% endif %}
+  </div>
+</div>
+<b>Proposed change · preview only</b>
+<small>Remove</small><code>{{ plan.before }}</code>
+<small>Add</small><code>{{ plan.after }}</code>
+{% if venue.addresses[0].towns %}
+<p>Expanded linked searches in {{ venue.addresses[0].towns|join(" / ") }}
+  would lose this venue on <b>{{ venue.streets[0].names[0] }}</b> (−1)
+  and gain it on <b>{{ plan.proposed[0] }}</b> (+1).
+  Postal searches and other venues stay unchanged.</p>
+{% else %}<p>No town in the postal address. This venue is outside town searches.</p>{% endif %}
+{% for item in history %}
+  <p>{{ item.action|title }} · {{ item.reviewer }} · {{ item.timestamp }}<br>{{ item.reason }}</p>
+{% endfor %}
+{% if state in ("pending", "defer") %}
+<form data-preview="{{ preview }}" data-proposal="{{ plan.id }}" autocomplete="off">
+  <label>Reviewer<input required name="reviewer" maxlength="120"></label>
+  <label>Why this exact street ID, or why reject or defer?
+    <code>{{ plan.new }}</code>
+    <textarea name="reason" rows="3" maxlength="1500" required></textarea>
+  </label>
+  {% if block %}<p class="warning">⚠ Approval blocked · {{ block }}</p>
+  {% else %}
+    <label class="choice"><input type="checkbox" name="confirmed">I verified this branch on its own website and checked the exact target ID.</label>
+  {% endif %}
+  <fieldset>
+    <legend>Decision</legend>
+    <label class="choice"><input required type="radio" name="action" value="approve" disabled>Approve</label>
+    <label class="choice"><input required type="radio" name="action" value="reject">Reject</label>
+    {% if state == "pending" %}<label class="choice"><input required type="radio" name="action" value="defer">Defer</label>{% endif %}
+  </fieldset>
+  <small>Saving records your decision privately. The dataset stays unchanged.</small>
+  <button class="save" disabled>Save decision</button>
+</form>
+{% endif %}
+<button type="button" class="cancel">{{ "Close" if state in ("approve","reject") else "Cancel" }}</button>

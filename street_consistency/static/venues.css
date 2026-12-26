@@ -132,3 +132,14 @@ html:has(dialog[open]) { overflow:hidden }
 .links code { display:block; font-size:13px }
 .links b { display:block; margin-top:6px }
 .candidate .pending { padding:10px 12px; background:#fff0d9; color:#783907; border-radius:8px }
+.review:not(:empty) { border-top:1px solid var(--line); margin-top:16px; padding-top:16px }
+.review code { display:block; margin-bottom:8px }
+.review form,.review label { display:grid; gap:6px; min-width:0 }
+.review form { gap:14px; margin:16px 0 8px }
+.review input,.review textarea { font:inherit; min-width:0; border:1px solid #bdcdc6; padding:10px; min-height:44px; border-radius:6px }
+.review fieldset { display:flex; flex-wrap:wrap; gap:8px; border:1px solid var(--line); border-radius:8px; min-width:0 }
+.review .choice { display:flex; align-items:center; min-height:44px; cursor:pointer }
+.review .choice input { min-height:20px; width:20px; flex:none; accent-color:var(--pine) }
+.review .warning { color:#783907; background:#fff0d9; padding:12px }
+.candidate button:not(.cancel) { background:var(--pine); color:white; margin-top:8px }
+.candidate button:disabled { opacity:.55; cursor:default }

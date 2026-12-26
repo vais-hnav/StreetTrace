@@ -5,7 +5,7 @@ import json
 from datetime import date
 from uuid import uuid4
 
-from pydantic import BaseModel, Field, HttpUrl, ConfigDict
+from pydantic import Field, HttpUrl, ConfigDict
 from collections import Counter
 from contextlib import asynccontextmanager
 from hashlib import file_digest
@@ -18,7 +18,8 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from . import website
-from .access import AdminAccess, AdminRequired, read_password, require_local_origin
+from .review import Selection, Decision, review
+from .access import COOKIE, AdminAccess, AdminRequired, read_password, require_local_origin
 from .comparison import LABELS, Method, compare
 from .dataset import DEFAULT_DATA, Dataset, DatasetError, load_dataset
 from .candidate import inspect_link
@@ -30,11 +31,7 @@ templates = Jinja2Templates(directory=PACKAGE / "templates")
 
 
 OBSERVATIONS = PACKAGE.parent / "outputs" / "observations"
-
-
-class Selection(BaseModel):
-    venue: str
-    checksum: str
+REVIEWS = PACKAGE.parent / "outputs" / "reviews"
 
 
 class Check(Selection):
@@ -50,6 +47,9 @@ class Observation(Selection):
     method: str = Field(min_length=1, max_length=100)
 
 
+SOURCE_OK = "The source file matches the loaded dataset."
+
+
 def check_source(path: Path, dataset: Dataset) -> str:
     """Compare the configured file with the snapshot without replacing the graph."""
     try:
@@ -62,7 +62,7 @@ def check_source(path: Path, dataset: Dataset) -> str:
         return "The source file is unavailable. Check the file and try again."
     if digest != dataset.sha256:
         return "The source file changed. Restart StreetTrace to load the new file."
-    return "The source file matches the loaded dataset."
+    return SOURCE_OK
 
 
 def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
@@ -83,6 +83,8 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
     app.mount("/static", StaticFiles(directory=PACKAGE / "static"), name="static")
     access = AdminAccess()
+    automatic = {}
+    checking = Counter()
 
     def render(
         request: Request, template: str, result: Dataset | str | None = None,
@@ -238,9 +240,21 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
         return venue
 
     @app.post("/check", dependencies=[Depends(require_local_origin)])
-    async def check_site(selection: Check):
+    async def check_site(request: Request, selection: Check):
         venue = await resolve(selection)
-        result = await website.check(venue, selection.choice)
+        private = access.seconds_left(request) > 0
+        if private:
+            checking[venue.id] += 1
+        try:
+            result = await website.check(venue, selection.choice)
+            if private and access.seconds_left(request) and result["status"] in (
+                    "found", "conflict", "ambiguous", "unconfirmed"):
+                previous = automatic.get(venue.id, {})
+                if previous.get("status") != "conflict" and previous.get("postal_match") != "differs":
+                    automatic[venue.id] = result
+        finally:
+            if private:
+                checking[venue.id] -= 1
         return dict(result, request_id=selection.request_id)
 
     @admin.post("/observations", status_code=201)
@@ -256,6 +270,41 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
         except OSError:
             raise HTTPException(500, "Could not save observation.") from None
         return {"saved": True}
+
+    async def review_context(request, selection):
+        venue = await resolve(selection)
+        snapshot = app.state.snapshot.result()
+        directory = await get_directory()
+        if isinstance(selection, Decision):
+            # Rebuild from the loaded graph, independently of the lookup cache.
+            directory = await asyncio.to_thread(Directory, snapshot.graph)
+            fresh = next((v for v in directory.venues if v.id == venue.id), None)
+            if fresh != venue:
+                raise HTTPException(409, "Venue or current link changed. Reload the dataset.")
+        message = await asyncio.to_thread(check_source, data, snapshot)
+        if message != SOURCE_OK:
+            raise HTTPException(409, message)
+        access.require_admin(request)
+        if checking[venue.id]:
+            raise HTTPException(409, "Wait for the website check to finish.")
+        try:
+            context = review(directory, venue, selection, request.cookies[COOKIE],
+                             REVIEWS, OBSERVATIONS, automatic.get(venue.id))
+        except FileExistsError:
+            raise HTTPException(409, "Review changed. Open a new preview.") from None
+        except (OSError, ValueError, KeyError, TypeError):
+            raise HTTPException(500, "Check the private review files and permissions.") from None
+        return dict(context, venue=venue)
+
+    @admin.post("/preview")
+    async def preview(request: Request, selection: Selection):
+        context = await review_context(request, selection)
+        return render(request, "review.html", **context)
+
+    @admin.post("/decisions", status_code=201)
+    async def decide(request: Request, decision: Decision):
+        await review_context(request, decision)
+        return Response(status_code=201, headers={"Cache-Control": "no-store"})
 
     app.include_router(admin)
     return app

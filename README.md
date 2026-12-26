@@ -4,7 +4,9 @@ StreetTrace helps editors investigate conflicting street addresses in an RDF kno
 
 **Available now.** The local app opens a Turtle file, shows its checksum and counts venues, streets and triples. Both modes support venue lookup, street search, directory scans and selected website checks. An administrator can sign in to check whether the source has changed since it was loaded. Both modes leave the file untouched.
 
-**Planned.** Admin review and verified export to a new Turtle dataset. The [interactive preview](design/preview.html) illustrates the future workflow with seven examples. Open it locally to try it without a server.
+Administrators can preview link changes and record private decisions.
+
+**Planned.** Verified export to a new Turtle dataset. The [interactive preview](design/preview.html) illustrates the future workflow with seven examples. Open it locally to try it without a server.
 
 ## Run locally
 
@@ -100,3 +102,13 @@ After selecting a venue in Admin mode, expand **Record manual observation**. Ent
 In either mode, enable Offline and open SAM Urban Baker in Tarmstedt. Look below the comparisons. The candidate panel always uses Expanded, even with Basic selected. It requires a single postal address and current typed street in the venue’s exact city. It shows every matching street ID before testing uniqueness. The reference file has one match for SAM, none for Ali Baba and five for Neptun in Wiesmoor.
 
 A website can contradict the postal record or support its spelling. It cannot choose an ID. Check the branch, date and street identity separately. Run `.venv/bin/python tests/browser_candidate.py` with the reference file to exercise the panel and a simulated contradiction.
+
+### Review privately in Admin mode
+
+For a fictional walkthrough, use the Admin launch command above with `--data tests/fixtures/review.ttl`. Open [Venue](http://127.0.0.1:8000/venues), turn on **Offline**, and select **Fictional Café**. Choose **Review and preview**. Inspect the old and new triples and the predicted effect on linked searches. Cancel to leave it pending, or enter a reviewer and reason, select **Defer**, then **Save decision**. Sign out and check that the review controls disappear.
+
+Approval requires a confirmed branch and a reason for that specific ID. Check the listed site in Admin mode or save a manual reading above the comparison, then open the preview again. Enter the complete observed address as `Street 4, 01234 Town`, the page URL, date and method. The editor must verify the site and branch. The server checks the listed domain when present, street, number, postcode and town. Missing, ambiguous or contradictory evidence blocks approval. Automatic results are held in memory during the server run. Saved observations and decision records stay on disk.
+
+Each preview creates a pending proposal and blank CSV template under `outputs/reviews/<proposal ID>/`. Private JSON history stores the decision, reviewer, timestamp, evidence and rationale. Keep these files private. A deferred case can later be approved or rejected. Approval and rejection are final for that proposal. Saving rechecks the input, rule, session, evidence and graph. It never writes Turtle or changes search results.
+
+Run `.venv/bin/python tests/browser_review.py` for an isolated fictional walkthrough in Chrome. It uses a temporary application copy and removes the test records when finished.

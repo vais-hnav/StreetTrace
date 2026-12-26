@@ -2,6 +2,7 @@
 {% block title %}Venue lookup{% endblock %}
 {% block scripts %}
   <link rel="stylesheet" href="/static/venues.css">
+  {% if is_admin %}<script defer src="/static/review.js"></script>{% endif %}
   <script defer src="/static/venues.js"></script>
 {% endblock %}
 {% block content %}
@@ -54,7 +55,7 @@
         <details class="manual">
           <summary>Record manual observation</summary>
           <form>
-            <label>Observed branch address<input name="address" required maxlength="500"></label>
+            <label>Observed branch address<input placeholder="Street 4, 01234 Town" name="address" required maxlength="500"></label>
             <label>Source URL<input name="source" type="url" required></label>
             <label>Date checked<input name="observed" type="date" required></label>
             <label>Method<input name="method" value="Manual website review" maxlength="100" required></label>

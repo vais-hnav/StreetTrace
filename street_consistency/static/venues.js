@@ -133,6 +133,7 @@ function prepareWebsite(confirmed) {
   const manual = detail.querySelector(".manual");
   if (manual) {
     manual.hidden = !confirmed;
+    if (confirmed) setupReview(detail, selection);
     const editor = manual.querySelector("form");
     editor.onsubmit = async event => {
       event.preventDefault();
