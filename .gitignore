@@ -1,3 +1,37 @@
+# Local project plans and work logs. Keep README.md and public docs tracked.
+/PROJECT_PLAN.md
+/IMPLEMENTATION_PLAN.md
+/UI_GUIDE.md
+/progress.md
+/PLAN.md
+/PLANNING.md
+/planning/
+
+# AI assistant instructions, prompts and local tool settings
+AGENTS.md
+AGENTS.override.md
+CODEX_PROMPT.md
+CLAUDE.md
+CLAUDE.local.md
+GEMINI.md
+*.prompt.md
+.agents/
+.codex/
+.claude/
+.gemini/
+.cursor/
+.cursorrules
+.windsurf/
+.windsurfrules
+.continue/
+.aider*
+.mcp.json
+/.github/copilot-instructions.md
+/.github/agents/
+/.github/instructions/
+/.github/prompts/
+/.github/skills/
+
 # Local settings and credentials
 .env
 .env.*

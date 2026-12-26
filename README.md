@@ -26,7 +26,7 @@ The real data stays outside Git. Obtain an authorized copy through the course, s
 .venv/bin/python -m street_consistency
 ```
 
-The [reference snapshot](progress.md#local-sources) has 2,604 venues, 2,261 streets and 138,218 triples. A missing or invalid file produces a message with recovery instructions.
+The reference snapshot has 2,604 venues, 2,261 streets and 138,218 triples. A missing or invalid file produces a message with recovery instructions.
 
 ### Enable Admin mode
 
@@ -48,9 +48,3 @@ Choose **Admin sign in**, enter the same password and select **Check source file
 ```
 
 The browser checks use headless Google Chrome with a temporary profile. For Playwright Chromium, run `.venv/bin/python -m playwright install chromium` and set `BROWSER_CHANNEL=""` before the browser command. Screenshots go to `outputs/ui/phase-1/`. The suite can run with only the fixture. The full reference checks require the local course snapshot.
-
-## Continue development
-
-Read the [project plan](PROJECT_PLAN.md), [implementation plan](IMPLEMENTATION_PLAN.md), [UI guide](UI_GUIDE.md) and [progress log](progress.md). Copy the next block from [the ten Codex prompts](CODEX_PROMPT.md). In Phase 5, both modes will check a selected venue’s listed website. In Phase 7 an admin will decide on individual proposals. [Phase 8](CODEX_PROMPT.md#phase-8--create-a-corrected-turtle-dataset-in-admin-mode) will create and verify a new version while preserving the original graph and prior exports.
-
-After each verified phase, follow the [GitHub checklist](AGENTS.md#github-after-each-phase) to review, commit, push and verify the project changes. Keep real datasets, evidence, decisions, exports, credentials and generated files local.
