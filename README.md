@@ -10,6 +10,8 @@ The [interactive preview](design/preview.html) illustrates the lookup workflow w
 
 **Labeling the assessment?** Start with the [blind review instructions](#blind-review) before using any searches or opening predictions. Keep the assessment and demo separate.
 
+See the [ontology diagram and evidence summary](docs/evidence.md) for a reproducible graph query, the limits of the demonstration and the status of human evaluation.
+
 ## Run locally
 
 From the repository root, use Python 3.13 and a virtual environment. On macOS or Linux, start with the small fictional dataset included in Git.
@@ -29,6 +31,8 @@ The real data stays outside Git. Obtain an authorized copy through the course, s
 ```sh
 .venv/bin/python -m street_consistency
 ```
+
+Check the input with `shasum -a 256 motores_niedersachsen_gastro.ttl` (or `sha256sum` on Linux). The expected digest is `0eb8c75ff065e7f8c002e2f8bf6db899b4681fb53c3d47212761828f3acd780c`. If it differs, keep that snapshot and its reviews separate.
 
 The reference snapshot has 2,604 venues, 2,261 streets and 138,218 triples. A missing or invalid file produces a message with recovery instructions.
 
@@ -76,12 +80,17 @@ Choose **Admin sign in**, enter the same password and select **Check source file
 .venv/bin/python -m pip install -r requirements-dev.txt
 .venv/bin/python -m pytest -q
 .venv/bin/python tests/browser_check.py
-.venv/bin/python tests/browser_venues.py
-.venv/bin/python tests/browser_scan.py
 .venv/bin/python tests/browser_website.py
-.venv/bin/python tests/browser_candidate.py
 .venv/bin/python tests/browser_review.py
 .venv/bin/python tests/browser_export.py
+```
+
+With the reference file in the project root, also run the following checks.
+
+```sh
+.venv/bin/python tests/browser_venues.py
+.venv/bin/python tests/browser_scan.py
+.venv/bin/python tests/browser_candidate.py
 ```
 
 The browser checks use headless Google Chrome with a temporary profile. For Playwright Chromium, run `.venv/bin/python -m playwright install chromium` and set `BROWSER_CHANNEL=""` before the browser command. Screenshots go to `outputs/ui/`. Reference tests and the venue browser checks require the local course snapshot.
@@ -138,7 +147,17 @@ For an isolated, offline fictional demonstration run `.venv/bin/python tests/bro
 
 Install the development dependencies and Chrome once using the Test section. Run the server with `--data tests/fixtures/export.ttl`, open [Venue](http://127.0.0.1:8000/venues) and select **Offline** before opening a result. Choose **Fictional Café**. Compare the raw values, open graph identifiers and inspect the one same-city candidate. In Street, use Testdorf and Expanded. Altweg has three linked venues, Teststraße has none. The two postal counts are one and two. No live site is needed.
 
-For the whole simulated workflow run `.venv/bin/python tests/browser_export.py`. This checks the Admin confirmation, verified downloads, logout and reopened searches without persisting a decision in your application. Compare the desktop and phone screenshots under `outputs/ui/phase-8/`. The final linked counts are two on Altweg and one on Teststraße. The postal counts stay the same. Run `.venv/bin/python tests/browser_review.py` for cancellation, deferral, missing evidence, stale submission and rejection. The browser scripts block external requests and website checks during these fictional runs.
+For a repeatable rehearsal, stop the server. These scripts start isolated servers.
+
+```sh
+.venv/bin/python tests/browser_review.py
+.venv/bin/python tests/browser_export.py
+.venv/bin/python -m pytest -q tests/test_evaluation.py -k synthetic
+```
+
+The review script signs in as Admin and opens a blank decision with a preview. Inspect the preview and export captures under `outputs/ui/phase-7/` and `outputs/ui/phase-8/`. The export script uses fictional evidence and an isolated approval. The last command exercises scoring with synthetic labels only.
+
+The export script checks the Admin confirmation, verified downloads, logout and reopened searches without persisting a decision in your application. The final linked counts are two on Altweg and one on Teststraße. The postal counts stay the same. The review script checks cancellation, deferral, missing evidence, stale submission and rejection. The browser scripts block external requests and website checks during these fictional runs.
 
 ## Blind review
 
