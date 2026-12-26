@@ -8,12 +8,12 @@ from playwright.sync_api import expect, sync_playwright
 
 from browser_check import SOURCE, server
 
-OUTPUT = Path("outputs/ui/phase-2")
+OUTPUT = Path("outputs/ui/phase-3")
 
 
 def capture(page, name):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
-    for control in page.locator("summary:visible, button:visible, a:visible, input:visible").all():
+    for control in page.locator("summary:visible, button:visible, a:visible, input:visible, select:visible").all():
         assert control.bounding_box()["height"] >= 44, name
     page.screenshot(path=OUTPUT / f"{name}.png", full_page=not name.endswith("-list"))
 
@@ -25,14 +25,55 @@ def search(page, q, town, title):
     expect(page.locator(".option", has_text=title).first).to_be_visible()
 
 
+def check_comparisons(page, mode):
+    detail = page.locator("#detail")
+    search(page, "Gastro_g_100006574", "", "Kartoffelhaus")
+    expect(detail.locator(".identity .badge")).to_have_text("Streets differ")
+    expect(detail.locator(".metadata")).to_contain_text("Bierstr. 38")
+    page.get_by_label("Expanded").check()
+    expect(detail.locator(".identity .badge")).to_have_text("Names agree")
+    capture(page, mode + "-spelling")
+    search(page, "", "Wiesmoor", "Neptun")
+    expect(page.locator(".result-count")).to_have_text("30 venues")
+    # Read each normalized pair from the UI, including records that hit neither path.
+    groups = {"basic": [0] * 4, "expanded": [0] * 4}
+    for option in page.locator(".option").all():
+        identifier = option.get_attribute("value").rsplit("/", 1)[1]
+        option.click()
+        expect(detail.locator(".eyebrow")).to_have_text(identifier)
+        for rule, counts in groups.items():
+            postal, linked = detail.locator(f'[data-method="{rule}"] dd').all_text_contents()
+            counts[2 * (postal != "hauptstrasse") + (linked != "hauptstrasse")] += 1
+    assert groups == {"basic": [11, 3, 1, 15], "expanded": [11, 5, 1, 13]}, groups
+    print(mode, "Wiesmoor", groups, flush=True)
+    page.locator("#status").select_option("ambiguous")
+    expect(page.locator(".result-count")).to_have_text("1 venue")
+    expect(detail.locator(".reason")).to_contain_text("unresolved")
+    capture(page, mode + "-ambiguous")
+    page.locator("#status").select_option("agree")
+    expect(page.locator(".option", has_text="Pizzeria Tulipano")).to_be_visible()
+    page.locator("#status").select_option("missing")
+    page.locator("#reset").click()
+    expect(page.get_by_label("Basic")).to_be_checked()
+    expect(page.locator(".result-count")).to_have_text("2604 venues")
+
+
 def checks(page, url, mode):
     page.goto(url)
     expect(page.locator(".mode")).to_contain_text(mode + " mode")
     page.locator(".lookup-link").click()
     expect(page.locator(".mode")).to_contain_text(mode + " mode")
     expect(page.locator(".result-count")).to_have_text("2604 venues", timeout=30000)
+    check_comparisons(page, mode)
+    search(page, "SAM Urban Baker", "", "Achim")
+    expect(page.locator(".result-count")).to_have_text("2 venues")
+    expect(page.locator(".option", has_text="Tarmstedt")).to_be_visible()
     search(page, "SAM Urban Baker", "Tarmstedt", "SAM Urban Baker")
     page.locator("#town").press("Tab")
+    expect(page.get_by_label("Basic")).to_be_focused()
+    page.keyboard.press("Tab")
+    expect(page.locator("#status")).to_be_focused()
+    page.keyboard.press("Tab")
     expect(page.locator(".option").first).to_be_focused()
     page.keyboard.press("Enter")
     detail = page.locator("#detail")
@@ -41,6 +82,7 @@ def checks(page, url, mode):
     expect(page.locator(".option").first).to_be_focused()
     expect(detail).to_contain_text("Poststraße 1")
     expect(detail).to_contain_text("Hauptstraße")
+    expect(detail.locator(".identity .badge")).to_have_text("Streets differ")
     expect(detail).to_contain_text("www.sam-urbanbaker.de")
     capture(page, mode + "-desktop")
     page.locator("summary").press("Space")
@@ -82,6 +124,7 @@ def checks(page, url, mode):
     page.set_viewport_size({"width": 1440, "height": 900})
     search(page, "Landgasthaus Specht", "", "Landgasthaus Specht")
     expect(detail).to_contain_text("No street link")
+    expect(detail.locator(".identity .badge")).to_have_text("Missing data")
     search(page, "Scharfenstein", "", "Rangerstation")
     expect(detail).to_contain_text("Empty street field")
 
@@ -116,7 +159,7 @@ def main():
         expect(page.locator(".mode")).to_contain_text("User mode")
         zoom = browser.new_page(viewport={"width": 720, "height": 450}, device_scale_factor=2)
         zoom.goto(url + "venues")
-        search(zoom, "sam urban", "", "SAM Urban")
+        search(zoom, "sam urban", "Tarmstedt", "SAM Urban")
         zoom.locator(".option").first.click()
         zoom.locator("summary").click()
         capture(zoom, "zoom-200")

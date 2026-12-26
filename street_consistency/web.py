@@ -1,6 +1,7 @@
 """Serve a single snapshot to all tabs, including while RDFLib is parsing it."""
 
 import asyncio
+from collections import Counter
 from contextlib import asynccontextmanager
 from hashlib import file_digest
 from pathlib import Path
@@ -12,6 +13,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .access import AdminAccess, AdminRequired, read_password, require_local_origin
+from .comparison import LABELS, Method, compare
 from .dataset import DEFAULT_DATA, Dataset, DatasetError, load_dataset
 from .venues import Directory
 
@@ -91,11 +93,12 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
 
     @app.get("/venues", response_class=HTMLResponse)
     async def venue_page(request: Request):
-        return render(request, "venues.html")
+        return render(request, "venues.html", labels=LABELS)
 
     @app.get("/lookup", response_class=HTMLResponse)
     async def lookup(request: Request, q: str = "", town: str = "", selected: str = "",
-                     limit: int = Query(40, ge=1)):
+                     limit: int = Query(40, ge=1), method: Method = Method.BASIC,
+                     status: str = "all"):
         snapshot = await asyncio.shield(app.state.snapshot)
         if isinstance(snapshot, str):
             return render(request, "dataset.html", snapshot)
@@ -103,10 +106,17 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
             app.state.directory = asyncio.create_task(asyncio.to_thread(Directory, snapshot.graph))
         directory = await asyncio.shield(app.state.directory)
         matches = directory.search(q, town)
+        statuses = {v.id: compare(v, method).status for v in matches}
+        counts = Counter(statuses.values())
+        counts["all"] = len(matches)
+        if status != "all":
+            matches = [v for v in matches if statuses[v.id] == status]
         shown = matches[:limit]
-        current = next((v for v in shown if str(v.id) == selected), None)
+        current = next((v for v in shown if str(v.id) == selected), shown[0] if shown else None)
+        comparisons = {rule: compare(current, rule) for rule in Method} if current else {}
         return render(request, "matches.html", matches=shown, total=len(matches),
-                      current=current or (shown[0] if shown else None))
+                      current=current, labels=LABELS, method=method, comparisons=comparisons,
+                      statuses=statuses, counts=counts)
 
     @app.post("/retry")
     async def retry():

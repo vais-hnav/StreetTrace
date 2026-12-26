@@ -28,6 +28,10 @@ async function update(action = "search") {
     const previous = document.querySelector(".options");
     const scroll = action === "search" ? 0 : previous?.scrollTop || 0;
     const oldCount = document.querySelectorAll(".option").length;
+    const counts = JSON.parse(template.content.getElementById("results").dataset.counts);
+    for (const option of form.elements.status.options) {
+      option.textContent = option.dataset.label + " (" + (counts[option.value] || 0) + ")";
+    }
     for (const id of ["results", "detail"]) {
       document.getElementById(id).replaceWith(template.content.getElementById(id));
     }
@@ -35,7 +39,10 @@ async function update(action = "search") {
     const current = document.querySelector(".option[aria-current=true]");
     selected = current?.value || "";
     const count = document.querySelector(".result-count").textContent;
-    message.textContent = current ? count + ". " + document.querySelector("#detail h2").textContent : "No results";
+    message.textContent = current
+      ? [count, document.querySelector("#detail h2").textContent, form.elements.method.value,
+         document.querySelector("#detail .identity .badge").textContent.trim()].join(". ")
+      : "No results";
     if (action === "more") document.querySelectorAll(".option")[oldCount]?.focus();
     const single = document.getElementById("results").dataset.total === "1";
     if (current && (action === "open" || (action === "submit" && single))) {

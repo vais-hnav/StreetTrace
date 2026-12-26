@@ -36,6 +36,25 @@ Try **SAM Urban Baker** in **Tarmstedt**. The postal path follows `schema:addres
 
 For a fictional example, launch with `--data tests/fixtures/venues.ttl` and search for **Dorf Café**. Two IDs share that name.
 
+### Compare street names
+
+The **Spelling rule** control sets the result badges and the **Comparison** filter. Each detail page keeps the original values and shows both comparisons. **Basic** ignores case and extra spaces and removes a simple trailing postal house number. **Expanded** also treats a final “str.” like “straße”. Try **Kartoffelhaus** in **Osnabrück**. “Bierstr. 38” and “Bierstraße” agree only under Expanded.
+
+**Missing data** means a street field or link is absent or blank. **Ambiguous** covers competing names and postal text that cannot be split reliably, such as a number range. Neither status establishes a conflict. An agreement compares names only and a disagreement does not establish which address is correct.
+
+With the reference snapshot, print the IDs behind both Wiesmoor membership checks and verify the Tarmstedt totals with this command.
+
+```sh
+.venv/bin/python -m pytest -qs tests/test_venues.py::test_reference_memberships
+```
+
+For Hauptstraße in Wiesmoor the same 30 venues are grouped by which paths match the search. Missing and ambiguous evidence are tracked separately and can occur in any group.
+
+| Rule | Both | Postal only | Linked only | Neither | Postal total | Linked total |
+|---|---:|---:|---:|---:|---:|---:|
+| Basic | 11 | 3 | 1 | 15 | 14 | 12 |
+| Expanded | 11 | 5 | 1 | 13 | 16 | 12 |
+
 ### Enable Admin mode
 
 The server starts in **User mode**. With no password configured it offers no sign-in. For **Admin mode**, stop the server and use this command from the project root. It prompts privately for a password for this run. Use a unique local password. For the course file, omit the `--data` argument and its value.

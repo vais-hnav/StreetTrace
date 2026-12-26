@@ -56,3 +56,34 @@ def test_reference_coverage(reference):
     assert str(sam.streets[0].names[0]) == "Hauptstraße"
     ali, = reference.search("Ali Baba", "Wiesmoor")
     assert not ali.websites
+
+
+def test_reference_memberships(reference):
+    from street_consistency.comparison import Method, compare, membership
+
+    rows = {}
+    for method, expected in [(Method.BASIC, (11, 3, 1, 15, 14, 12)),
+                             (Method.EXPANDED, (11, 5, 1, 13, 16, 12))]:
+        groups = membership(reference.venues, "Wiesmoor", "Hauptstraße", method)
+        rows[method] = groups
+        both, postal, linked, neither = [groups[k] for k in ("both", "postal_only", "linked_only", "neither")]
+        assert len(both | postal | linked | neither) == 30
+        assert tuple(map(len, (both, postal, linked, neither, both | postal, both | linked))) == expected
+        print(method, {name: sorted(ids) for name, ids in groups.items()})
+    expanded = rows[Method.EXPANDED]
+    assert len(expanded["postal_only"] | expanded["linked_only"]) == 6
+    assert len(expanded["postal_only"]) - len(expanded["linked_only"]) == 4
+    added = expanded["postal_only"] - rows[Method.BASIC]["postal_only"]
+    assert {v.title for v in reference.venues if str(v.id) in added} == {"Gaststätte Fiedler", "Neptun"}
+    assert len(reference.search("SAM Urban Baker")) == 2
+    for query, town, expected in [
+        ("Pizzeria Tulipano", "Wiesmoor", "agree"),
+        ("SAM Urban Baker", "Tarmstedt", "disagree"),
+        ("Landgasthaus Specht", "Aerzen", "missing"),
+        ("Scharfenstein", "Ilsenburg", "missing"),
+    ]:
+        v, = reference.search(query, town)
+        assert all(compare(v, method).status == expected for method in Method)
+    for street, totals in [("Poststraße", (3, 2)), ("Hauptstraße", (1, 2))]:
+        groups = membership(reference.venues, "Tarmstedt", street, Method.EXPANDED)
+        assert tuple(len(groups["both"] | groups[side]) for side in ("postal_only", "linked_only")) == totals

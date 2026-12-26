@@ -4,13 +4,13 @@
 .workspace aside { padding: 0; overflow: hidden }
 #search { display: grid; gap: 8px; padding: 18px 18px 0 }
 #search label { font-size: 14px; font-weight: 620 }
-#search input {
+#search input[type=search], #search select {
   font: inherit; width: 100%; min-width: 0; color: var(--ink); min-height: 44px;
   background: #fbfcfb; border: 1px solid #bdcdc6; padding: 8px 12px; border-radius: 8px;
 }
 #search input::placeholder { color: #586e68 }
 .result-count, .message { color: var(--muted); font-size: 13px; padding: 12px 18px; font-variant-numeric: tabular-nums }
-.options { max-height: max(360px, calc(100dvh - 460px)); overflow: auto }
+.options { max-height: max(360px, calc(100dvh - 610px)); overflow: auto }
 .options button:focus-visible { outline-offset: -4px }
 .option {
   width: 100%; border: 0; border-top: 1px solid #e6ece8; border-radius: 0;
@@ -39,8 +39,42 @@
   .workspace { display: block }
   .lookup .lead { gap: 4px; flex-wrap: wrap; padding-bottom: 6px }
   .lookup .lead p, .show aside, .show .lead, .lookup:not(.show) #detail { display: none }
-  #search input { font-size: 16px }
+  #search input[type=search], #search select { font-size: 16px }
   .options { max-height: none }
   .show #back { display: flex; background: none; border: 0; min-height: 52px; padding: 4px 0 }
   #detail .metadata { margin-top: 16px }
+}
+#search fieldset { border: 0; margin: 0; padding: 0; min-width: 0 }
+#search legend { font-weight: 620; font-size: 14px; padding: 0; margin-bottom: 8px }
+.methods { display: flex; padding: 3px; border: 1px solid var(--line); border-radius: 10px }
+.methods label { flex: 1; position: relative }
+.methods input { position: absolute; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer }
+.methods span { display: grid; place-items: center; min-height: 44px; border-radius: 7px }
+.methods label:hover span { background: #f0f7f3 }
+.methods input:checked + span { background: var(--pine); color: white }
+.methods input:focus-visible + span { outline: 3px solid #1265c1; outline-offset: 1px }
+#detail .identity { gap: 12px }
+#detail .identity > div { min-width: 0 }
+.lookup .badge { display: inline-flex; white-space: nowrap; flex: none }
+.disagree { color: #894007; background: #fff0d9 }
+.missing { color: #445476; background: #eef1f7 }
+.ambiguous { color: #694075; background: #f4eaf8 }
+.option .badge { background: none; padding: 0; margin-top: 6px; font-size: 12px }
+.option .badge svg { width: 15px; height: 15px; color: inherit }
+.comparison { padding: 16px 18px; border: 1px solid #d5e8df; border-radius: 10px; background: #eef7f3 }
+.comparison h3 { margin: 0; font-size: 17px; letter-spacing: -.3px }
+.comparison p { margin: 5px 0 12px; color: #38574e; font-size: 14px; max-width: 74ch }
+.comparison .reason { margin: 12px 0 0 }
+.rule { display: grid; grid-template-columns: 28% minmax(0, 1fr); align-items: center; gap: 12px; padding: 10px 12px }
+.rule[aria-current] { background: white; border-radius: 7px; box-shadow: inset 3px 0 var(--teal) }
+.rule-title strong { display: block; font-size: 14px }
+.rule .badge { font-size: 12px; padding: 2px 6px; margin-top: 3px; gap: 4px }
+.rule dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px }
+.rule dt { font-size: 12px; color: var(--muted) }
+.rule dd { font-weight: 550; font-size: 14px }
+@media (max-width: 980px) {
+  #detail .identity { flex-direction: column-reverse }
+  .comparison { padding: 12px }
+  .rule { grid-template-columns: 1fr; gap: 8px; padding: 10px }
+  .rule-title { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap }
 }

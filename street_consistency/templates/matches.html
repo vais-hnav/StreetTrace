@@ -8,7 +8,23 @@
 {% macro ids(label, items) -%}
   {% for item in items %}<dt>{{ label }}</dt><dd><code>{{ item }}</code></dd>{% endfor %}
 {%- endmacro %}
-<div id="results" data-total="{{ total }}">
+{% macro status_label(status) -%}
+  <span class="badge {{ status }}">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+    {% if status == "agree" %}
+      <circle cx="12" cy="12" r="9.5"/><path d="m7.5 12 3 3.1 6-6.2"/>
+    {% elif status == "disagree" %}
+      <path d="M12 3 2 21h20ZM12 10v4m0 3v.2"/>
+    {% elif status == "missing" %}
+      <circle cx="12" cy="12" r="9.5"/><path d="M8 12h8"/>
+    {% else %}
+      <circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2l-2 2v1m0 3v.2"/>
+    {% endif %}
+    </svg>
+    {{ labels[status] }}
+  </span>
+{%- endmacro %}
+<div id="results" data-total="{{ total }}" data-counts='{{ counts|tojson }}'>
   <p class="result-count">{{ total }} {{ "venue" if total == 1 else "venues" }}</p>
   <div class="options">
     {% for v in matches %}
@@ -19,11 +35,12 @@
           <small>{{ a.postal|join(" / ") or "No postal street" }} · {{ place(a) }}</small>
         {% else %}<small>No postal address</small>{% endfor %}
         <small>{{ v.short_id }}</small>
+        {{ status_label(statuses[v.id]) }}
       </span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
     </button>
     {% else %}
-    <div class="message">No matching venues.<button id="reset">Reset search</button></div>
+    <div class="message">No matching venues.<button id="reset">Reset search and filters</button></div>
     {% endfor %}
     {% if total > matches|length %}<button id="more">Show more venues</button>{% endif %}
   </div>
@@ -36,6 +53,7 @@
       <h2>{{ current.title }}</h2>
       {% for a in current.addresses %}<p class="place">{{ place(a) }}</p>{% endfor %}
     </div>
+    {{ status_label(comparisons[method].status) }}
   </div>
   <dl class="metadata">
     {% for a in current.addresses or [none] %}
@@ -59,6 +77,28 @@
       </dd>
     </div>
   </dl>
+  <section class="comparison" aria-label="Street comparison">
+    <h3>How the names compare</h3>
+    <p>Both rules ignore case, extra spaces and simple postal house numbers. They treat “ß” as “ss”. Expanded also reads a final “str.” as “straße”.</p>
+    {% for rule, result in comparisons.items() %}
+    <div class="rule" data-method="{{ rule }}" {% if rule == method %}aria-current="true"{% endif %}>
+      <div class="rule-title"><strong>{{ rule|title }}</strong>{{ status_label(result.status) }}</div>
+      <dl>
+        <div><dt>Postal</dt><dd>{{ result.postal|join(" / ") or "—" }}</dd></div>
+        <div><dt>Linked</dt><dd>{{ result.linked|join(" / ") or "—" }}</dd></div>
+      </dl>
+    </div>
+    {% endfor %}
+    <p class="reason"><b>{{ method|title }}</b> · {{ comparisons[method].reason }}
+      {% if comparisons[method].status in ("missing", "ambiguous") %}
+        The comparison remains unresolved.
+      {% elif comparisons.basic.status == "disagree" and comparisons.expanded.status == "agree" %}
+        Expanding “str.” resolves the spelling difference.
+      {% elif comparisons[method].status == "disagree" %}
+        The directory alone cannot tell which address is correct.
+      {% endif %}
+    </p>
+  </section>
   <details>
     <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>Inspect graph identifiers</summary>
     <dl>
