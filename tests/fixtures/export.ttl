@@ -1,0 +1,21 @@
+@prefix s: <https://schema.org/> .
+@prefix m: <https://motores.ai/ontology/> .
+@prefix ex: <https://example.org/> .
+
+ex:cafe a s:FoodEstablishment ; s:name "Fictional Café" ;
+    s:URL "https://example.org/cafe" ;
+    s:containedInPlace ex:city ; s:streetAddress ex:old ;
+    s:address [ s:streetAddress "Teststraße 4"@de ; s:addressLocality "Testdorf" ; s:postalCode "01234" ] .
+ex:old a m:Street ; s:name "Altweg" ; s:containedInPlace ex:city .
+ex:new a m:Street ; s:name "Teststr." ; s:containedInPlace ex:city .
+ex:wrong a m:Street ; s:name "Teststraße" ; s:containedInPlace ex:other .
+
+ex:neighbour a s:FoodEstablishment ; s:name "Fictional Neighbour"@en ;
+    s:containedInPlace ex:city ; s:streetAddress ex:old ;
+    s:address [ s:streetAddress "Altweg 8"@de ; s:addressLocality "Testdorf" ; s:postalCode "01234" ] .
+ex:bakery a s:FoodEstablishment ; s:name "Fictional Bakery" ;
+    s:URL "https://example.org/bakery" ;
+    s:containedInPlace ex:city ; s:streetAddress ex:old ;
+    s:address [ s:streetAddress "Teststraße 9"@de ; s:addressLocality "Testdorf" ; s:postalCode "01234" ] .
+ex:missing a s:FoodEstablishment ; s:name "Fictional Station" .
+ex:neighbour ex:number "0008"^^<http://www.w3.org/2001/XMLSchema#integer> .

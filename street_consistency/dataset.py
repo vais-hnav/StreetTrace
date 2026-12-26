@@ -5,7 +5,11 @@ from hashlib import sha256
 from pathlib import Path
 from stat import S_ISREG
 
+import rdflib
 from rdflib import Graph, RDF, SDO, URIRef
+
+# Keep lexical forms (including leading zeros) when loading and verifying exports.
+rdflib.NORMALIZE_LITERALS = False
 
 DEFAULT_DATA = Path(__file__).resolve().parents[1] / "motores_niedersachsen_gastro.ttl"
 REFERENCE_SHA256 = "0eb8c75ff065e7f8c002e2f8bf6db899b4681fb53c3d47212761828f3acd780c"

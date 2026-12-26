@@ -91,6 +91,23 @@ def write_once(path: Path, data: bytes):
         stream.write(data)
 
 
+def observation(result):
+    return dict(address=result["address"], source=result["source"],
+                observed=result["checked"][:10], method=result["method"], checked=result["checked"])
+
+
+def verify_record(root, record):
+    # Phase 7 records predate authentication tags. New records also have a
+    # separate receipt, so removing the embedded tag cannot downgrade one.
+    receipt = root / record["proposal"] / (record["action"] + ".receipt")
+    if "signature" not in record and not receipt.exists():
+        return
+    payload = {k: v for k, v in record.items() if k != "signature"}
+    expected = hmac.new((root / ".key").read_bytes(), encode(payload), "sha256").hexdigest()
+    if record.get("signature") != expected or receipt.read_text() != expected:
+        raise HTTPException(409, "Private decision changed. Check the review history.")
+
+
 def review(directory, venue, selection, session, root, observations, automatic):
     plan = proposal(directory, venue, selection.checksum)
     folder = root / plan["id"]
@@ -114,9 +131,7 @@ def review(directory, venue, selection, session, root, observations, automatic):
         if item["venue"] == selection.venue and item["checksum"] == selection.checksum:
             items.append(item)
     if automatic and automatic["status"] == "found":
-        items.append(dict(address=automatic["address"], source=automatic["source"],
-                          observed=automatic["checked"][:10], method=automatic["method"],
-                          checked=automatic["checked"]))
+        items.append(observation(automatic))
     block = ""
     if history and history[-1].get("conflict"):
         block = "Earlier website evidence conflicts with this address. Defer for investigation."
@@ -142,5 +157,11 @@ def review(directory, venue, selection, session, root, observations, automatic):
             raise HTTPException(409, block or "Confirm this branch and the exact target.")
         record = dict(selection.model_dump(exclude={"preview"}), plan=plan, evidence=items,
                       timestamp=datetime.now(timezone.utc).isoformat(), warning=block, automatic=automatic, conflict=conflict)
+        key_file = root / ".key"
+        if not key_file.exists():
+            key_file.touch(mode=0o600, exist_ok=False)
+            key_file.write_bytes(secrets.token_bytes(32))
+        record["signature"] = hmac.new(key_file.read_bytes(), encode(record), "sha256").hexdigest()
+        write_once(folder / (selection.action + ".receipt"), record["signature"].encode())
         write_once(folder / f"decision-{len(history):06d}.json", encode(record))
     return dict(context, preview=token)

@@ -224,3 +224,11 @@ footer svg { width: 15px; height: 15px; margin-top: 1px }
   .brand { font-size: 15px }
   .brand img { width: 22px; height: 22px }
 }
+#export-open, #export h2 { margin-top:20px }
+#export p { margin:10px 0; color:var(--ink) }
+#export code { display:block; padding:8px; background:#f3f6f4; border-radius:6px }
+#export article { padding:16px 0; border-top:1px solid var(--line); margin-top:16px }
+#export h3 { margin:0 }
+.batch-actions { display:flex; flex-wrap:wrap; gap:8px }
+#export-cancel { background:white; border:1px solid var(--line); color:var(--pine) }
+.check-source button:disabled { opacity:.6; cursor:wait }

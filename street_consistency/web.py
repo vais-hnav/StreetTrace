@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from . import website
+from . import website, exports_web
 from .review import Selection, Decision, review
 from .access import COOKIE, AdminAccess, AdminRequired, read_password, require_local_origin
 from .comparison import LABELS, Method, compare
@@ -32,6 +32,7 @@ templates = Jinja2Templates(directory=PACKAGE / "templates")
 
 OBSERVATIONS = PACKAGE.parent / "outputs" / "observations"
 REVIEWS = PACKAGE.parent / "outputs" / "reviews"
+EXPORTS = PACKAGE.parent / "outputs" / "exports"
 
 
 class Check(Selection):
@@ -306,5 +307,8 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
         await review_context(request, decision)
         return Response(status_code=201, headers={"Cache-Control": "no-store"})
 
+    exports_web.install(app, admin, access, render, get_directory,
+                        lambda snapshot: check_source(data, snapshot) == SOURCE_OK,
+                        lambda: (REVIEWS, OBSERVATIONS, EXPORTS), automatic, checking)
     app.include_router(admin)
     return app

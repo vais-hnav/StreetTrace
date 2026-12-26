@@ -4,9 +4,9 @@ StreetTrace helps editors investigate conflicting street addresses in an RDF kno
 
 **Available now.** The local app opens a Turtle file, shows its checksum and counts venues, streets and triples. Both modes support venue lookup, street search, directory scans and selected website checks. An administrator can sign in to check whether the source has changed since it was loaded. Both modes leave the file untouched.
 
-Administrators can preview link changes and record private decisions.
+Administrators can preview link changes, record private decisions and export a verified copy.
 
-**Planned.** Verified export to a new Turtle dataset. The [interactive preview](design/preview.html) illustrates the future workflow with seven examples. Open it locally to try it without a server.
+The [interactive preview](design/preview.html) illustrates the future workflow with seven examples. Open it locally to try it without a server.
 
 ## Run locally
 
@@ -112,3 +112,19 @@ Approval requires a confirmed branch and a reason for that specific ID. Check th
 Each preview creates a pending proposal and blank CSV template under `outputs/reviews/<proposal ID>/`. Private JSON history stores the decision, reviewer, timestamp, evidence and rationale. Keep these files private. A deferred case can later be approved or rejected. Approval and rejection are final for that proposal. Saving rechecks the input, rule, session, evidence and graph. It never writes Turtle or changes search results.
 
 Run `.venv/bin/python tests/browser_review.py` for an isolated fictional walkthrough in Chrome. It uses a temporary application copy and removes the test records when finished.
+
+### Create a corrected dataset
+
+In Admin mode open **Dataset overview → Create corrected dataset**. Check the original checksum and every approval, source address, exact link and reason. Confirm once for the full set or cancel. With no approvals the confirmation is unavailable. Any invalid approval stops the whole batch. The unresolved count covers all expanded differences, missing and ambiguous records left unchanged, including rejected and deferred cases.
+
+The server makes no website requests during export. It checks recorded evidence against the current branch and rebuilds the candidates. Keep the entire private review and observation directories intact. New decisions include local integrity receipts. Older Phase 7 records are checked against the graph, proposal and saved evidence but lack those receipts. Protect local files and the review key with operating system permissions.
+
+StreetTrace reopens the temporary Turtle file, reverses exactly the logged links in memory and checks that the original graph is recovered, allowing blank node IDs to change. The new Turtle and JSON change report appear together under `outputs/exports/` after verification. Download links require Admin mode and last for this server run. The report includes both SHA-256 checksums, version, reviewer, branch evidence, rationale and removed and added triples. Keep downloaded files private too. Sign-out cannot revoke copies already downloaded.
+
+The original stays loaded. To inspect the copy, stop the server and use the exact command printed with the result, substituting the generated name below.
+
+```sh
+.venv/bin/python -m street_consistency --data "outputs/exports/StreetTrace-<UTC>-<version>.ttl"
+```
+
+For an isolated, offline fictional demonstration run `.venv/bin/python tests/browser_export.py`. It uses disposable records, reopens the copy and checks Teststraße and Altweg. The fictional café moves to Teststraße, the neighbour stays on Altweg, the bakery remains pending and the station still lacks address data. Screenshots stay in `outputs/ui/phase-8/`.

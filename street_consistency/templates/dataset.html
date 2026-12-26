@@ -67,6 +67,9 @@
           <p>Compare the file on disk with the copy loaded in StreetTrace.</p>
         </form>
         {% if source_check %}<p role="status" id="source-check-result">{{ source_check }}</p>{% endif %}
+        <button id="export-open">Create corrected dataset</button>
+        <p id="export-status" role="status"></p>
+        <div id="export"></div>
       </div>
     {% endif %}
   </section>

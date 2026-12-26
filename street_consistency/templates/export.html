@@ -1,0 +1,40 @@
+<h2 tabindex="-1">{{ "Verified copy" if report else "Confirm approved links" }}</h2>
+<p>Original loaded · <strong>{{ batch.source }}</strong></p>
+<code>{{ batch.input_sha256 }}</code>
+<p><strong>{{ batch.changes|length }} approved · {{ batch.unresolved }} unresolved</strong></p>
+{% if batch.remaining %}
+<p>Left unchanged · {% for state, count in batch.remaining.items() %}{{ state }} {{ count }}{{ " · " if not loop.last }}{% endfor %}</p>
+<small>Missing or ambiguous addresses need more information. Blocked links lack a safe replacement. Only approved links change.</small>
+{% endif %}
+{% if report %}
+<p class="match">✓ Reopened and verified · {{ report.removed }} removed · {{ report.added }} added · no other changes</p>
+<p>Version {{ report.version }} · {{ report.timestamp }}</p>
+<code>{{ report.filename }}</code>
+<small>Output SHA-256</small><code>{{ report.output_sha256 }}</code>
+{% for file in files %}
+<a class="lookup-link" href="/admin/exports/{{ file }}">{{ "Download Turtle" if file.endswith(".ttl") else "Download private report (JSON)" }}</a>
+{% endfor %}
+<p>Stop the server and reopen the saved copy from the project root.</p>
+<code>.venv/bin/python -m street_consistency --data outputs/exports/{{ report.filename }}</code>
+{% endif %}
+{% for change in batch.changes %}
+<article>
+  <h3>{{ change.name }}</h3>
+  <small>City · {{ change.plan.city }}</small>
+  <p>{{ change.reviewer }} · {{ change.timestamp }}</p>
+  <p>{{ change.reason }}</p>
+  {% for item in change.evidence %}
+  <p><b>{{ item.address }}</b> · {{ item.method }} · {{ item.observed }}<small>{{ item.source }}</small></p>
+  {% endfor %}
+  <small>− Current street link</small><code>{{ change.plan.before }}</code>
+  <small>+ Replacement street link</small><code>{{ change.plan.after }}</code>
+</article>
+{% else %}
+<p class="notice">No approved changes. Review eligible proposals in Venue first.</p>
+{% endfor %}
+{% if not report %}
+<div class="batch-actions">
+  {% if batch.changes %}<button id="export-save" data-ticket="{{ ticket }}">Confirm {{ batch.changes|length }} change{{ "s" if batch.changes|length != 1 }} and create copy</button>{% endif %}
+  <button id="export-cancel" data-ticket="{{ ticket }}">{{ "Cancel" if batch.changes else "Close" }}</button>
+</div>
+{% endif %}
