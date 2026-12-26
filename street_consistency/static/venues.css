@@ -112,3 +112,15 @@ html:has(dialog[open]) { overflow:hidden }
   nav a { padding:0 9px }
   .criteria { gap:10px }
 }
+.offline { display:flex; align-items:center; gap:8px; min-height:44px; margin-left:auto; font-weight:600; cursor:pointer }
+.offline input { width:20px; height:20px; accent-color:var(--pine) }
+#search button,.manual button { color:white; background:var(--pine) }
+#report button, #report a { display:inline-flex; align-items:center; margin:4px 8px 0 0; overflow-wrap:anywhere; max-width:100% }
+.manual { margin:6px 0 }
+.manual form,.manual label { display:grid; gap:6px; font-size:14px }
+.manual input { width:100%; min-width:0; min-height:44px; padding:8px; border:1px solid #bdcdc6; border-radius:6px; font:inherit }
+@media(max-width:730px) {
+  .lookup.show .lead { display:flex; padding:0 }
+  .lookup.show .lead > :not(.offline) { display:none }
+  .lookup.show .offline { position:absolute; right:0; top:4px }
+}

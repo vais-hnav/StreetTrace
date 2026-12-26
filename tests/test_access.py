@@ -130,3 +130,31 @@ async def test_only_same_origin_forms_can_change_mode_or_act(client, password):
     del client.headers["origin"]
     assert (await client.post(ACTION)).status_code == 403
     assert (await client.get("/", headers={"host": "foreign.example"})).status_code == 400
+
+
+async def test_manual_observations_require_active_admin(client, password, tmp_path, monkeypatch):
+    import json
+    from street_consistency import web
+    from street_consistency.dataset import load_dataset
+
+    target = tmp_path / "private"
+    monkeypatch.setattr(web, "OBSERVATIONS", target)
+    data = load_dataset(tmp_path / "source.ttl")
+    venue = (tmp_path / "cafe-a").as_uri()
+    selection = dict(venue=venue, checksum=data.sha256)
+    checked = await client.post("/check", json=dict(selection, request_id=1))
+    assert checked.json()["status"] == "no_url"
+    record = dict(selection, address="Birkenweg 4, 12345 Dorf", source="https://example.org/",
+                  observed="2025-01-01", method="Manual")
+    path = "/admin/observations"
+    assert (await client.post(path, json=record)).status_code == 403
+    assert not target.exists()
+    await client.post("/login", data={"password": password})
+    assert (await client.post(path, json=record, headers={"Origin": "https://example.org"})).status_code == 403
+    assert (await client.post(path, json=dict(record, checksum="old"))).status_code == 409
+    assert (await client.post(path, json=record)).status_code == 201
+    saved, = target.iterdir()
+    assert json.loads(saved.read_text()) == record
+    await client.post("/logout")
+    assert (await client.post(path, json=record)).status_code == 403
+    assert data.sha256 == sha256(data.path.read_bytes()).hexdigest()

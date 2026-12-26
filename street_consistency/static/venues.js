@@ -8,6 +8,7 @@ let lastY = 0;
 let pending;
 
 async function update(action = "search") {
+  cancelCheck();
   pending?.abort();
   const controller = new AbortController();
   pending = controller;
@@ -45,7 +46,9 @@ async function update(action = "search") {
       : "No results";
     if (action === "more") document.querySelectorAll(".option")[oldCount]?.focus();
     const single = document.getElementById("results").dataset.total === "1";
-    if (current && (action === "open" || (action === "submit" && single))) {
+    const confirmed = (action === "open" && params.get("selected") === selected) || (action === "submit" && single);
+    if (current) prepareWebsite(confirmed);
+    if (current && confirmed) {
       if (phone.matches) {
         lastY = scrollY;
         main.classList.add("show");
@@ -64,6 +67,7 @@ async function update(action = "search") {
 }
 
 function back() {
+  cancelCheck();
   main.classList.remove("show");
   scrollTo(0, lastY);
   document.querySelector(".option[aria-current=true]")?.focus({preventScroll: true});
@@ -101,4 +105,90 @@ document.addEventListener("keydown", event => {
   else if (event.target.closest("#detail")) document.querySelector(".option[aria-current=true]")?.focus();
 });
 phone.addEventListener("change", () => main.classList.remove("show"));
+const offline = document.getElementById("offline");
+offline.checked = sessionStorage.getItem("offline") === "yes";
+let sequence = 0;
+let reading;
+function cancelCheck() {
+  sequence++;
+  reading?.abort();
+}
+offline.onchange = () => {
+  sessionStorage.setItem("offline", offline.checked ? "yes" : "no");
+  cancelCheck();
+  const report = document.getElementById("report");
+  if (report) report.textContent = offline.checked ? "Offline · Website check skipped." : "Select the venue again to check.";
+};
+
+function post(path, body, signal) {
+  return fetch(path, {method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body), signal});
+}
+
+function prepareWebsite(confirmed) {
+  const detail = document.getElementById("detail");
+  const selection = {venue: selected, checksum: detail.dataset.checksum};
+  detail.querySelector(".metadata").append(document.getElementById("website").content.cloneNode(true));
+  const report = detail.querySelector("#report");
+  const manual = detail.querySelector(".manual");
+  if (manual) {
+    manual.hidden = !confirmed;
+    const editor = manual.querySelector("form");
+    editor.onsubmit = async event => {
+      event.preventDefault();
+      const feedback = editor.querySelector("small");
+      editor.querySelector("button").disabled = true;
+      try {
+        const response = await post("/admin/observations", {...selection, ...Object.fromEntries(new FormData(editor))});
+        if (!response.ok) throw Error();
+        feedback.textContent = "Saved locally. The graph is unchanged.";
+      } catch {
+        feedback.textContent = "Not saved. Check your session, date and source URL.";
+      } finally {
+        editor.querySelector("button").disabled = false;
+      }
+    };
+  }
+  function button(label, choice) {
+    const control = document.createElement("button");
+    control.textContent = label;
+    control.onclick = () => read(choice);
+    report.append(control);
+  }
+  async function read(choice) {
+    cancelCheck();
+    if (offline.checked) return;
+    reading = new AbortController();
+    const id = sequence;
+    report.textContent = "Checking the listed website…";
+    try {
+      const response = await post("/check", {...selection, request_id: id, choice}, reading.signal);
+      if (!response.ok) throw Error();
+      const data = await response.json();
+      if (sequence !== id || data.venue !== selected || data.request_id !== id) return;
+      report.textContent = data.address || data.reason;
+      const note = document.createElement("small");
+      note.textContent = [data.address && data.reason, data.method, data.checked].filter(Boolean).join(" · ");
+      report.append(note);
+      for (const source of [data.source, ...(data.other_sources || [])]) {
+        if (!source || data.status === "blocked") continue;
+        const link = document.createElement("a");
+        link.href = source;
+        link.rel = "noopener noreferrer";
+        link.target = "_blank";
+        link.textContent = source;
+        report.append(link);
+      }
+      for (const url of data.choices || []) button(url, url);
+      if (["blocked", "unreachable", "no_address"].includes(data.status)) button("Retry", choice);
+    } catch {
+      if (sequence !== id) return;
+      report.textContent = "Website check unavailable.";
+      button("Retry", choice);
+    }
+  }
+  if (offline.checked) report.textContent = "Offline · Website check skipped.";
+  else if (confirmed) read();
+  else report.textContent = "Select a venue to check its listed website.";
+}
 update();

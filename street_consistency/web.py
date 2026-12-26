@@ -2,17 +2,22 @@
 
 import asyncio
 import json
+from datetime import date
+from uuid import uuid4
+
+from pydantic import BaseModel, Field, HttpUrl, ConfigDict
 from collections import Counter
 from contextlib import asynccontextmanager
 from hashlib import file_digest
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, FastAPI, Query, Request
+from fastapi import HTTPException, APIRouter, Depends, FastAPI, Query, Request
 from fastapi.responses import Response, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from . import website
 from .access import AdminAccess, AdminRequired, read_password, require_local_origin
 from .comparison import LABELS, Method, compare
 from .dataset import DEFAULT_DATA, Dataset, DatasetError, load_dataset
@@ -21,6 +26,27 @@ from .scan import GROUPS, audit, scan
 
 PACKAGE = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=PACKAGE / "templates")
+
+
+OBSERVATIONS = PACKAGE.parent / "outputs" / "observations"
+
+
+class Selection(BaseModel):
+    venue: str
+    checksum: str
+
+
+class Check(Selection):
+    request_id: int
+    choice: str | None = None
+
+
+class Observation(Selection):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+    address: str = Field(min_length=1, max_length=500)
+    source: HttpUrl
+    observed: date
+    method: str = Field(min_length=1, max_length=100)
 
 
 def check_source(path: Path, dataset: Dataset) -> str:
@@ -148,7 +174,7 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
         current = next((v for v in shown if str(v.id) == selected), shown[0] if shown else None)
         comparisons = {rule: compare(current, rule) for rule in Method} if current else {}
         return render(request, "matches.html", matches=shown, total=len(matches),
-                      current=current, labels=LABELS, method=method, comparisons=comparisons,
+                      checksum=app.state.snapshot.result().sha256, current=current, labels=LABELS, method=method, comparisons=comparisons,
                       statuses=statuses, counts=counts)
 
     @app.post("/retry")
@@ -199,6 +225,35 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
             return render(request, "index.html", result)
         message = await asyncio.to_thread(check_source, data, result)
         return render(request, "index.html", result, source_check=message)
+
+    async def resolve(selection: Selection):
+        directory = await get_directory()
+        if isinstance(directory, str) or selection.checksum != app.state.snapshot.result().sha256:
+            raise HTTPException(409, "Reload the current dataset.")
+        venue = next((v for v in directory.venues if str(v.id) == selection.venue), None)
+        if venue is None:
+            raise HTTPException(404, "Unknown venue")
+        return venue
+
+    @app.post("/check", dependencies=[Depends(require_local_origin)])
+    async def check_site(selection: Check):
+        venue = await resolve(selection)
+        result = await website.check(venue, selection.choice)
+        return dict(result, request_id=selection.request_id)
+
+    @admin.post("/observations", status_code=201)
+    async def record(request: Request, observation: Observation):
+        await resolve(observation)
+        if observation.observed > date.today() or observation.source.username or observation.source.password:
+            raise HTTPException(422, "Check the date and source URL.")
+        access.require_admin(request)
+        try:
+            OBSERVATIONS.mkdir(parents=True, exist_ok=True, mode=0o700)
+            with (OBSERVATIONS / f"{uuid4()}.json").open("x", encoding="utf-8") as file:
+                file.write(observation.model_dump_json())
+        except OSError:
+            raise HTTPException(500, "Could not save observation.") from None
+        return {"saved": True}
 
     app.include_router(admin)
     return app

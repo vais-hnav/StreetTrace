@@ -2,9 +2,9 @@
 
 StreetTrace helps editors investigate conflicting street addresses in an RDF knowledge graph. A venue may appear in a postal search and disappear when the directory follows its linked street.
 
-**Available now.** The local app opens a Turtle file, shows its checksum and counts venues, streets and triples. Both User and Admin modes support offline venue lookup. An administrator can sign in to check whether the source has changed since it was loaded. Both modes leave the file untouched.
+**Available now.** The local app opens a Turtle file, shows its checksum and counts venues, streets and triples. Both modes support venue lookup, street search, directory scans and selected website checks. An administrator can sign in to check whether the source has changed since it was loaded. Both modes leave the file untouched.
 
-**Planned.** Website checks for a selected branch, admin review and verified export to a new Turtle dataset. The [interactive preview](design/preview.html) illustrates the future workflow with seven examples. Open it locally to try it without a server.
+**Planned.** Admin review and verified export to a new Turtle dataset. The [interactive preview](design/preview.html) illustrates the future workflow with seven examples. Open it locally to try it without a server.
 
 ## Run locally
 
@@ -32,7 +32,7 @@ The reference snapshot has 2,604 venues, 2,261 streets and 138,218 triples. A mi
 
 Select **Find a venue** or open [Venue lookup](http://127.0.0.1:8000/venues). Enter part of a name, town or the full identifier. Use the Town field to narrow the results. Select a row to inspect it. On a phone, **Back to venues** or Escape returns to the selected result.
 
-Try **SAM Urban Baker** in **Tarmstedt**. The postal path follows `schema:address` to the address node and reads `schema:streetAddress` (Poststraße 1). The linked path follows `schema:streetAddress` directly from the venue to a street and reads its `schema:name` (Hauptstraße). Expand **Inspect graph identifiers** to see where each value came from. Listed `schema:URL` values appear as text. No website is contacted.
+Try **SAM Urban Baker** in **Tarmstedt**. The postal path follows `schema:address` to the address node and reads `schema:streetAddress` (Poststraße 1). The linked path follows `schema:streetAddress` directly from the venue to a street and reads its `schema:name` (Hauptstraße). Expand **Inspect graph identifiers** to see where each value came from. Select **Offline** before opening the venue to keep the lookup entirely local.
 
 For a fictional example, launch with `--data tests/fixtures/venues.ttl` and search for **Dorf Café**. Two IDs share that name.
 
@@ -74,6 +74,7 @@ Choose **Admin sign in**, enter the same password and select **Check source file
 .venv/bin/python tests/browser_check.py
 .venv/bin/python tests/browser_venues.py
 .venv/bin/python tests/browser_scan.py
+.venv/bin/python tests/browser_website.py
 ```
 
 The browser checks use headless Google Chrome with a temporary profile. For Playwright Chromium, run `.venv/bin/python -m playwright install chromium` and set `BROWSER_CHANNEL=""` before the browser command. Screenshots go to `outputs/ui/`. Reference tests and the venue browser checks require the local course snapshot.
@@ -83,3 +84,13 @@ The browser checks use headless Google Chrome with a temporary profile. For Play
 Open [Street](http://127.0.0.1:8000/street), enter Wiesmoor and Hauptstraße and switch to Expanded. Select **Linked only** to see Ali Baba. Its postal street is Kornblumenweg 2. Open the row and press Escape or **Back to results** to return to the same selection.
 
 [Directory](http://127.0.0.1:8000/directory) scans the whole local file. Filter by town, venue and comparison, then page through 25 rows at a time. Download the matching rows across all pages as JSON with the original values and IDs, normalized names, rule version, status and reason. Both views work offline.
+
+### Check a listed website
+
+In **Venue**, search for Landgasthof Evering in Emsbüren. Select the result or submit a unique match. Unless **Offline** is checked, the server reads the listed `schema:URL`. Choose a URL if several are listed. Typing, filtering and the Street and Directory views never start a check. Turning on Offline discards pending results. It cannot retract a request already sent.
+
+StreetTrace reads up to three HTML pages within ten seconds, allowing at most 2 MiB per page. It requests uncompressed HTML, accepts HTTP and HTTPS on standard ports and limits navigation to the listed host and its www variant. The site sees a normal web request from your computer. No graph, search terms or credentials are sent. There is no AI service.
+
+The website row shows a source, UTC time, extraction method and comparison or a reason to check manually. The extractor reads JSON-LD and simple visible contact blocks with German postcodes. It checks business identity, locality, postcode and house number separately from street names. Script-rendered pages, uncertain identities and conflicting addresses may leave the result unresolved. A listed site does not prove ownership or identify a street ID.
+
+After selecting a venue in Admin mode, expand **Record manual observation**. Enter the observed branch address, source URL, date and method. The server stores each observation with the venue ID and input checksum under `outputs/observations/` outside the web root. Saving leaves the graph untouched.

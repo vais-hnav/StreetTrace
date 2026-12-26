@@ -9,6 +9,7 @@
   {% include "nav.html" %}
   <div class="lead">
     <div><h1>Venue lookup</h1><p>Compare the postal street with the name on the linked street record.</p></div>
+    <label class="offline"><input type="checkbox" id="offline"> Offline</label>
     <a href="/">Dataset overview</a>
   </div>
   <button id="back" type="button">‹ Back to venues</button>
@@ -37,14 +38,34 @@
           <option value="{{ value }}" data-label="{{ label }}">{{ label }}</option>
           {% endfor %}
         </select>
-        <button type="submit" hidden>Open a single match</button>
+        <button type="submit">Open single match</button>
       </form>
       <div id="results"><p class="message" role="status">Loading venues…</p></div>
       <noscript>Enable JavaScript to search this file.</noscript>
     </aside>
     <section class="panel" id="detail" aria-label="Selected venue" tabindex="-1"></section>
   </div>
+  <template id="website">
+    <div class="webrow">
+      <dt>Website address</dt>
+      <dd>
+        <div id="report" role="status"></div>
+        {% if is_admin %}
+        <details class="manual">
+          <summary>Record manual observation</summary>
+          <form>
+            <label>Observed branch address<input name="address" required maxlength="500"></label>
+            <label>Source URL<input name="source" type="url" required></label>
+            <label>Date checked<input name="observed" type="date" required></label>
+            <label>Method<input name="method" value="Manual website review" maxlength="100" required></label>
+            <button>Save observation</button><small role="status"></small>
+          </form>
+        </details>
+        {% endif %}
+      </dd>
+    </div>
+  </template>
   <div id="announcement" class="sr" role="status"></div>
-  <footer>Offline · {{ filename }} · Listed websites have not been opened.</footer>
+  <footer>{{ filename }} · Opening a venue checks its listed website unless Offline is selected.</footer>
 </main>
 {% endblock %}

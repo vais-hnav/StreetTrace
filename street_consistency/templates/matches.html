@@ -30,7 +30,7 @@
     {% if total > matches|length %}<button id="more">Show more venues</button>{% endif %}
   </div>
 </div>
-<section class="panel" id="detail" aria-label="Selected venue" tabindex="-1">
+<section data-checksum="{{ checksum }}" class="panel" id="detail" aria-label="Selected venue" tabindex="-1">
   {% if current %}
   <div class="identity">
     <div>
@@ -58,7 +58,7 @@
     <div>
       <dt><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5c-5.3 5.8-5.3 13.2 0 19 5.3-5.8 5.3-13.2 0-19Z"/></svg>Listed website</dt>
       <dd>{{ values(current.websites, "No listed website", "Empty website field") }}
-        <small>{{ "From the directory · Unchecked" if current.websites else "No URL in the graph" }}</small>
+        <small>{{ "From the directory" if current.websites else "No URL in the graph" }}</small>
       </dd>
     </div>
   </dl>
