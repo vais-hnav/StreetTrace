@@ -47,9 +47,10 @@ secrets/
 .secrets/
 .ssh/
 
-# Course inputs and real data. Only synthetic Turtle fixtures belong in Git.
+# Only the approved course snapshot and synthetic fixtures belong in Git.
 *.ttl
 *.ttl.*
+!/motores_niedersachsen_gastro.ttl
 !tests/fixtures/*.ttl
 !tests/fixtures/**/*.ttl
 *.rdf

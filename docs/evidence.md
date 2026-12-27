@@ -60,6 +60,10 @@ The address node gives Poststraße 1. Street 815877491 gives Hauptstraße in cit
 
 ## What was evaluated?
 
+Run [the offline study](../README.md#reproduce-the-report) to reproduce the [recorded results](../results.txt). The study counts each distinct postal locality and normalised street name observed on either path once. With Expanded, the two paths returned different sets of venues for 1,504 of 2,557 combinations. In 12 of these searches the totals were equal.
+
+The 15 functional cases cover four street searches, seven venue records and four constructed address pairs. They are separate from the blind review below.
+
 - **Input profile.** The reference snapshot has 2,604 venue IDs. Of these, 2,273 have a listed URL. Among the 15 reserved IDs, nine have a listed URL. Neither count measures page access or extraction.
 - **Fictional rehearsal.** The [offline demonstration](guide.md#offline-demo) replaces one link on a disposable graph. The original, postal values and neighbouring link survive. In [the scoring test](../tests/test_evaluation.py), the first synthetic row deliberately labels Teststraße and Teststr. as `disagree`. Expanded predicts `agree`, accounting for its one missed disagreement. This tests how the scorer counts errors.
 - **Human evaluation pending.** No labels were supplied for the 15 comparisons, 15 website assessments or five separate proposal reviews. Both confusion tables, website accuracy and coverage, wrong branches, proposal support and real before/after effects remain unknown. No real approvals were supplied.

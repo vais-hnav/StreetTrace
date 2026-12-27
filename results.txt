@@ -1,0 +1,54 @@
+Reference SHA-256 0eb8c75ff065e7f8c002e2f8bf6db899b4681fb53c3d47212761828f3acd780c
+Triples, venues, typed streets 138218 2604 2261
+Typed addresses, cities 2604 370
+Multiple names 86
+No link 27
+Blank street 1
+Shared streets 234
+Venues with URL, distinct URLs, shared URLs 2273 2106 71
+Transitions [(('agree', 'agree'), 1337), (('ambiguous', 'agree'), 71), (('ambiguous', 'ambiguous'), 7), (('ambiguous', 'disagree'), 36), (('disagree', 'agree'), 337), (('disagree', 'ambiguous'), 1), (('disagree', 'disagree'), 787), (('missing', 'missing'), 28)]
+Distinct postal localities 389
+Holtland Café Herzstück ['Königstr. 2'] ['Leeraner Straße']
+Holtland Mühlencafé in der Holtlander Mühle ['Mühlenstraße 12'] ['Mühlenstraße']
+Holtland Restaurant Milano ['Leeraner Straße 15'] ['Königstraße']
+basic [('agree', 1337), ('ambiguous', 114), ('disagree', 1125), ('missing', 28)]
+All observed queries {'queries': 2836, 'identical': 816, 'changed': 2020, 'equal_count_changes': 26, 'postal_empty': 963, 'linked_empty': 842, 'overlapping_changes': 201, 'nonempty_changes': 215} distinct affected venues 1265
+expanded [('agree', 1745), ('ambiguous', 8), ('disagree', 823), ('missing', 28)]
+Equal counts alfeld (leine) marktplatz ['Piccolo Mondo im Ratskeller'] ['Trattoria Pizzeria Café am Markt'] 2
+Equal counts bad nenndorf kurhausstrasse ['Bäckerei Hanisch - Filiale im REWE'] ['König Lustik'] 2
+Equal counts haren (ems) emsstrasse ['China Imbiss WOK'] ['Eiscafé Dolomiti'] 0
+Equal counts holtland koenigstrasse ['Café Herzstück'] ['Restaurant Milano'] 0
+Equal counts holtland leeranerstrasse ['Restaurant Milano'] ['Café Herzstück'] 0
+Equal counts hüde hafenstrasse ['Marina´s Café'] ['Bar dü Mar'] 0
+Equal counts neustadt am rübenberge ot mardorf uferweg ['Restaurant San Stefan'] ['Klück´s Pilz Mardorf'] 1
+Equal counts osterholz-scharmbeck teufelsmoorstrasse ['Gasthaus Schamaika'] ["Steffi's Koffiehus"] 0
+Equal counts otterndorf deichstrasse ['Ankerplatz'] ['Freibeuter Strandbar'] 2
+Equal counts rieste zum badesee ['Alfsee StrandArena'] ['Restaurant Feingeist'] 0
+Equal counts visbek siedenboegen ['Restaurant Fischzucht Holzenkamp'] ['Restaurant/Café Bullmühle'] 0
+Equal counts wolfenbüttel okerstrasse ['Pantopoleio'] ['Pizzeria Express Roma'] 2
+All observed queries {'queries': 2557, 'identical': 1053, 'changed': 1504, 'equal_count_changes': 12, 'postal_empty': 748, 'linked_empty': 563, 'overlapping_changes': 185, 'nonempty_changes': 193} distinct affected venues 859
+Candidate outcomes [('No typed street in this city matches the expanded postal name.', 588), ('Several street IDs match. The name cannot distinguish them.', 94), ('one target', 141)]
+1 Wiesmoor Hauptstraße basic (11, 3, 1, 15) PASS
+postal_only ['Café-Restaurant Behrends', 'Rebell Burger Steak and More', 'Zentrale']
+linked_only ['Ali Baba']
+2 Wiesmoor Hauptstraße expanded (11, 5, 1, 13) PASS
+postal_only ['Café-Restaurant Behrends', 'Gaststätte Fiedler', 'Neptun', 'Rebell Burger Steak and More', 'Zentrale']
+linked_only ['Ali Baba']
+3 Tarmstedt Poststraße expanded (2, 1, 0, 1) PASS
+postal_only ['SAM Urban Baker - Café und Bistro']
+linked_only []
+4 Tarmstedt Hauptstraße expanded (1, 0, 1, 2) PASS
+postal_only []
+linked_only ['SAM Urban Baker - Café und Bistro']
+5 100009440 Pizzeria Tulipano ('agree', None, None) PASS
+6 100011140 SAM Urban Baker - Café und Bistro ('disagree', 1, '660902475') PASS
+7 100009441 Ali Baba ('disagree', 0, None) PASS
+8 100010298 Neptun ('disagree', 5, None) PASS
+9 100006218 Landgasthof Evering ('disagree', 0, None) PASS
+10 100037195 Landgasthaus Specht ('missing', None, None) PASS
+11 100011953 Rangerstation Scharfenstein ('missing', None, None) PASS
+12 Lange Str. 4 a vs Lange Straße agree PASS
+13 Weg 50-52 vs Weg agree PASS
+14 Lange Straße 6 - 10 vs Ziegenplatz disagree PASS
+15 Weg 1 / Platz 3 vs Weg ambiguous PASS
+Functional cases 15 / 15

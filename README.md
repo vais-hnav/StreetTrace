@@ -11,13 +11,13 @@ python3.13 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-**Course dataset** — Place `motores_niedersachsen_gastro.ttl` beside this README if it’s missing. Run the following command.
+Start the app with the included [Lower Saxony gastronomy knowledge graph](motores_niedersachsen_gastro.ttl). This is the original course dataset with 2,604 venues and 138,218 triples.
 
 ```sh
 .venv/bin/python -m street_consistency
 ```
 
-**Demo** — If you don’t have the course file, run the included fictional example instead.
+For a small fictional demo, use this command instead.
 
 ```sh
 .venv/bin/python -m street_consistency --data tests/fixtures/export.ttl
@@ -35,6 +35,14 @@ Open [StreetTrace](http://127.0.0.1:8000) in your browser. Press **Ctrl+C** in t
 
 When you open a venue online, StreetTrace checks its listed website and sends rounded coordinates to Overpass for OpenStreetMap results. Check that the address belongs to the right branch.
 
-[Admin mode](docs/guide.md#enable-admin-mode) lets reviewers approve, reject or defer corrections. Only approved changes go into a separate copy. The original stays unchanged.
+## Reproduce the report
 
-See the [detailed guide](docs/guide.md) for all settings, examples and tests.
+Run the [evaluation script](report_study.py) from the project folder after setup. It runs offline and does not require the server.
+
+```sh
+.venv/bin/python report_study.py
+```
+
+Compare the output with [results.txt](results.txt). Under Expanded, 1,504 of 2,557 town and street searches returned different venue lists. The 15 functional cases check application behaviour. They do not establish which addresses are correct.
+
+See the [guide](docs/guide.md) for tests and optional [admin review](docs/guide.md#enable-admin-mode).

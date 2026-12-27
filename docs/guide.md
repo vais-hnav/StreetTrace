@@ -20,7 +20,7 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The demo includes four fict
 
 ### Use the course dataset
 
-The real data stays outside Git. Obtain an authorized copy through the course, save it locally as `motores_niedersachsen_gastro.ttl` in the project root and run the following command. Alternatively, pass the location of your copy with `--data`.
+The repository includes the original [Lower Saxony gastronomy graph](../motores_niedersachsen_gastro.ttl) supplied for Creation and Application of Knowledge Graphs, winter semester 2026/27. The app reads this file by default. Run the command below from the project root, or specify another snapshot with `--data`.
 
 ```sh
 .venv/bin/python -m street_consistency

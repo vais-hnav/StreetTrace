@@ -1,0 +1,3 @@
+# Keep the reference SHA-256 identical across operating systems.
+/motores_niedersachsen_gastro.ttl -text whitespace=-blank-at-eof
+/results.txt text eol=lf
