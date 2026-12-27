@@ -55,6 +55,7 @@ def guard_offline(page, errors):
 
 
 def capture(page, name):
+    page.wait_for_load_state("load")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
     for control in page.locator("summary:visible, button:visible, a:visible").all():
         assert control.bounding_box()["height"] >= 44, name

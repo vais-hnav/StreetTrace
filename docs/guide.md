@@ -32,9 +32,9 @@ The reference snapshot has 2,604 venues, 2,261 streets and 138,218 triples. A mi
 
 ### Navigate the app
 
-Open **Overview** for the dataset counts and source file. **Venue** shows the postal address in yellow and the linked street in blue. They appear side by side on wide screens and stack on phones. These colors identify the two sources. Read the status text to see whether the names agree. **Street** compares search results and **Directory** filters all venues.
+Open **Overview** for the dataset counts and source file. **Venue** shows the postal address and the linked street in separate sections. They appear side by side on wide screens and stack on phones. Read the status text to see whether the names agree. **Street** compares search results and **Directory** filters all venues.
 
-The town illustration is decorative and stored locally. The app loads no external fonts, map tiles or background images from third parties. The earlier prototype in `design/` uses a previous visual style.
+The generated street scene is decorative and stored locally. The app loads no external fonts, map tiles or background images from third parties. The earlier prototype in `design/` uses a previous visual style.
 
 ### Find a venue
 

@@ -53,11 +53,21 @@ def check(page, url, mode, width):
 
 def capture(page, name):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    # The search bar has white labels on blue, but white field backgrounds.
+    # Check field text against its own surface as well as the control height.
     for field in page.locator(".criteria input:visible, .criteria select").all():
-        assert field.evaluate("""el => {
+        assert field.evaluate(r"""el => {
             const style = getComputedStyle(el);
-            return style.color !== style.backgroundColor && el.offsetHeight >= 44;
+            const luminance = color => {
+                const [r,g,b] = color.match(/\d+/g).slice(0,3).map(n => {
+                    const c = n / 255;
+                    return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+                });
+                return .2126*r + .7152*g + .0722*b;
+            };
+            const text = luminance(style.color);
+            const fill = luminance(style.backgroundColor);
+            const contrast = (Math.max(text,fill)+.05) / (Math.min(text,fill)+.05);
+            return contrast >= 4.5 && el.offsetHeight >= 44;
         }"""), name
     page.screenshot(path=Path("outputs/ui/phase-4") / (name + ".png"), full_page=False)
 
