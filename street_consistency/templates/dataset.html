@@ -2,14 +2,16 @@
   <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m7.5 12 3 3.1 6-6.2"/></svg>
 {%- endmacro %}
 {% if dataset %}
-  <section class="panel" aria-labelledby="name">
-    <div class="identity">
-      <div>
-        <p class="eyebrow">Local dataset</p>
-        <h2 id="name">{% if dataset.is_reference %}Niedersachsen venues{% else %}{{ filename }}{% endif %}</h2>
+  <section class="atlas" aria-labelledby="name">
+    <div class="poster">
+      <div class="cover">
+        <p class="edition">{{ check() }} Dataset loaded</p>
+        <h1 id="name">{% if dataset.is_reference %}Niedersachsen <em>venues</em>{% else %}{{ filename }}{% endif %}</h1>
+        <p>Compare postal addresses with linked streets and see which venues a search misses.</p>
       </div>
-      <span class="badge" role="status">{{ check() }} Loaded</span>
+      <img src="/static/town.jpg" alt="" width="1984" height="794">
     </div>
+    <div class="statistics">
     <dl class="counts">
       <div>
         <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11v10h16V11M3 9l2-6h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM9 9l1-6m5 6-1-6M9 21v-6h6v6"/></svg>Venues</dt>
@@ -27,20 +29,29 @@
     {% if not dataset.venue_count %}
       <p class="notice">No venues found. Check that the selected file uses <code>https://schema.org/FoodEstablishment</code> for venues.</p>
     {% endif %}
-    <div class="dataset-actions">
+
     <details>
       <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>How the counts work</summary>
       <p>Each venue counts once by its ID, even if it has several names. Street entries also count by ID, so two streets with the same name can both count.</p>
       <p>A triple is one statement in the graph, such as a venue having a name. Repeating the same statement adds nothing to the total.</p>
     </details>
+    </div>
     {% if dataset.venue_count %}
     <nav class="start" aria-label="Explore the graph">
-      <a class="lookup-link" href="/venues">Find a venue <span aria-hidden="true">→</span></a>
-      <a href="/directory">Browse directory</a>
-      <a href="/street">Search a street</a>
+      <a class="lookup-link" href="/venues">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M27 13c0 8-11 17-11 17S5 21 5 13a11 11 0 1 1 22 0Z"/><circle cx="16" cy="13" r="4"/></svg>
+        <span>Find a venue<small>Check an address and website</small></span>
+      </a>
+      <a href="/directory">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 4h26v24H3zM3 12h26M3 20h26M11 4v24"/></svg>
+        <span>Browse directory<small>Filter and download comparisons</small></span>
+      </a>
+      <a href="/street">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2v3m0 8v4m0 8v5M3 5h22l5 4-5 4H3zM29 17H7l-5 4 5 4h22z"/></svg>
+        <span>Search a street<small>Compare results in one town</small></span>
+      </a>
     </nav>
     {% endif %}
-    </div>
   </section>
   <section class="panel source" aria-labelledby="source-title">
     <h2 id="source-title">Source file</h2>

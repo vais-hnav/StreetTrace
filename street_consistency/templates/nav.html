@@ -1,5 +1,5 @@
 <nav aria-label="Views">
-  {% for path, label in [('/venues','Venue'),('/street','Street'),('/directory','Directory')] %}
+  {% for path, label in [('/','Overview'),('/venues','Venue'),('/street','Street'),('/directory','Directory')] %}
     <a href="{{ path }}" {% if request.url.path==path %}aria-current="page"{% endif %}>{{ label }}</a>
   {% endfor %}
 </nav>

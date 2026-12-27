@@ -40,16 +40,16 @@
     </div>
     {{ status_label(comparisons[method].status) }}
   </div>
-  <dl class="metadata">
+  <dl class="metadata evidence">
     {% for a in current.addresses or [none] %}
-      <div>
+      <div class="postal">
         <dt><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg>Postal address</dt>
         <dd>{% if a %}{{ values(a.postal, "No postal street", "Empty street field") }}<small>{{ place(a) }}</small>
             {% else %}<strong>No postal address</strong>{% endif %}</dd>
       </div>
     {% endfor %}
     {% for s in current.streets or [none] %}
-      <div>
+      <div class="linked">
         <dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2"/></svg>Linked street</dt>
         <dd>{% if s %}{{ values(s.names, "No street name", "Empty street name") }}<small>Street ID {{ s.id.split("/")[-1] }}</small>
             {% else %}<strong>No street link</strong>{% endif %}</dd>

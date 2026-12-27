@@ -12,7 +12,7 @@ python3.13 -m venv .venv
 .venv/bin/python -m street_consistency --data tests/fixtures/export.ttl
 ```
 
-Open [StreetTrace](http://127.0.0.1:8000), choose **Find a venue**, select **Offline** and search for **Fictional Café**. Compare Teststraße 4 with Altweg. Press Ctrl+C in the terminal to stop.
+Open [StreetTrace](http://127.0.0.1:8000), choose **Find a venue**, select **Offline** and search for **Fictional Café**. Compare Teststraße 4 in yellow with Altweg in blue. Press Ctrl+C in the terminal to stop.
 
 ## Use the course dataset
 

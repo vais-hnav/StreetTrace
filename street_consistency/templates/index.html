@@ -1,14 +1,7 @@
 {% extends "base.html" %}
 {% block scripts %}<script defer src="/static/overview.js"></script>{% endblock %}
 {% block content %}
-  <main class="wrap">
-    <div class="lead">
-      <div>
-        <h1>Dataset overview</h1>
-        <p>Compare postal addresses with linked streets and see which venues a search misses.</p>
-      </div>
-      <img src="/static/street.svg" alt="" width="324" height="96">
-    </div>
+  <main class="wrap home">
     <div id="dataset" aria-live="polite">
       {% include "dataset.html" %}
     </div>

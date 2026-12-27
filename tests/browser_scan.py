@@ -13,6 +13,8 @@ def check(page, url, mode, width):
     expect(page.locator(".mode")).to_contain_text(mode)
     expect(page.get_by_label("Spelling rule")).to_have_value("expanded")
     page.get_by_label("Spelling rule").select_option("basic")
+    expect(page.locator(".street-intro img")).to_have_js_property("complete", True)
+    capture(page, f"street-start-{mode}-{width}")
     page.get_by_label("Town").fill("Wiesmoor")
     page.get_by_label("Street", exact=True).fill("Hauptstraße")
     page.get_by_role("button", name="Search").click()
@@ -32,6 +34,7 @@ def check(page, url, mode, width):
     expect(page.locator(".groups [aria-current]")).to_contain_text("Linked only")
     expect(page.locator("[name=method]")).to_have_value("expanded")
     page.locator("nav a").last.click()
+    capture(page, f"directory-{mode}-{width}")
     expect(page.locator(".range").first).to_contain_text("1–25 of 2604")
     page.get_by_role("combobox", name="Comparison").select_option("disagree")
     page.get_by_text("Next page").click()
@@ -50,6 +53,12 @@ def check(page, url, mode, width):
 
 def capture(page, name):
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    # The search bar has white labels on blue, but white field backgrounds.
+    for field in page.locator(".criteria input:visible, .criteria select").all():
+        assert field.evaluate("""el => {
+            const style = getComputedStyle(el);
+            return style.color !== style.backgroundColor && el.offsetHeight >= 44;
+        }"""), name
     page.screenshot(path=Path("outputs/ui/phase-4") / (name + ".png"), full_page=False)
 
 

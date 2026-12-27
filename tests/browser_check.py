@@ -86,6 +86,8 @@ def check_overview(page, url, source):
     digest = sha256(source.read_bytes()).hexdigest()
     expect(page.locator("#checksum")).to_have_text(digest)
     expect(page.locator(".match" if source == SOURCE else ".notice")).to_be_visible()
+    expect(page.locator(".poster img")).to_have_js_property("complete", True)
+    assert page.locator(".poster img").evaluate("img => img.naturalWidth > 0")
     capture(page, "desktop")
     page.keyboard.press("Tab")
     summary = page.locator("summary")

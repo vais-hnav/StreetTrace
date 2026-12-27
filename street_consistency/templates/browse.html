@@ -8,7 +8,8 @@
 {% block content %}
 <main class="wrap browse">
   {% include "nav.html" %}
-  <div class="lead"><h1>{{ self.title() }}</h1><a href="/">Dataset overview</a></div>
+  <div class="lead"><div><h1>{{ self.title() }}</h1>
+    <p>{{ "Which venues appear on each address path?" if is_street else "Filter the local graph by town, venue or comparison." }}</p></div></div>
   <form class="panel criteria">
     <label>Town<input name="town" value="{{ town }}" {% if is_street %}required{% endif %}></label>
     {% if is_street %}
@@ -37,7 +38,7 @@
     {% endif %}
     <section class="panel scan">
       <h2>{{ titles.get(group, "All groups") if is_street else "Directory scan" }}</h2>
-      <p>{% for k,label in labels.items() %}{{ label }} {{ counts[k] }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+      <div class="tally">{% for k,label in labels.items() %}<span class="{{ k }}">{{ label }} <b>{{ counts[k] }}</b></span>{% endfor %}</div>
       <div class="range" role="status">
         <b>{{ start+1 if total else 0 }}–{{ start+rows|length }} of {{ total }}</b>
         {% if not is_street %}<a href="{{ request.url.replace(path='/audit.json') }}">Download filtered comparisons (JSON)</a>{% endif %}
@@ -55,7 +56,14 @@
         {% if start+size < total %}<a href="{{ link(page=start//size+2) }}">Next page</a>{% endif %}
       </div>
     </section>
-  {% else %}<p>Enter a town and street to see which venues match by postal address or linked street.</p>{% endif %}
+  {% else %}
+    <section class="street-intro">
+      <div><h2>One street, two searches</h2>
+        <p>Enter a town and street. See which venues match their postal address, their street link or both.</p>
+      </div>
+      <img src="/static/town.jpg" alt="" width="1984" height="794">
+    </section>
+  {% endif %}
   <dialog aria-label="Venue details" data-method="{{ method }}">
     <form method="dialog"><button autofocus>‹ Back to results</button></form>
     <div id="contents" aria-live="polite"></div>
