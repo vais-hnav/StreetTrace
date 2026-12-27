@@ -6,7 +6,7 @@
     <div class="identity">
       <div>
         <p class="eyebrow">Local dataset</p>
-        <h2 id="name">{% if dataset.is_reference %}Niedersachsen food venues{% else %}{{ filename }}{% endif %}</h2>
+        <h2 id="name">{% if dataset.is_reference %}Niedersachsen venues{% else %}{{ filename }}{% endif %}</h2>
       </div>
       <span class="badge" role="status">{{ check() }} Loaded</span>
     </div>
@@ -25,15 +25,21 @@
       </div>
     </dl>
     {% if not dataset.venue_count %}
-      <p class="notice">No food establishments found. Check that the selected file uses <code>https://schema.org/FoodEstablishment</code> for venues.</p>
+      <p class="notice">No venues found. Check that the selected file uses <code>https://schema.org/FoodEstablishment</code> for venues.</p>
     {% endif %}
     <div class="dataset-actions">
     <details>
       <summary><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>How the counts work</summary>
-      <p>Each food establishment counts once by its ID, even if it has several names. Street entries also count by ID, so two streets with the same name can both count.</p>
+      <p>Each venue counts once by its ID, even if it has several names. Street entries also count by ID, so two streets with the same name can both count.</p>
       <p>A triple is one statement in the graph, such as a venue having a name. Repeating the same statement adds nothing to the total.</p>
     </details>
-    {% if dataset.venue_count %}<a class="lookup-link" href="/venues">Find a venue <span aria-hidden="true">→</span></a>{% endif %}
+    {% if dataset.venue_count %}
+    <nav class="start" aria-label="Explore the graph">
+      <a class="lookup-link" href="/venues">Find a venue <span aria-hidden="true">→</span></a>
+      <a href="/directory">Browse directory</a>
+      <a href="/street">Search a street</a>
+    </nav>
+    {% endif %}
     </div>
   </section>
   <section class="panel source" aria-labelledby="source-title">

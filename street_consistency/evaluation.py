@@ -17,7 +17,7 @@ from .website import LIMIT, checked_url
 
 TOWNS = ("Blender", "Borkum", "Dahlenburg")
 EXCLUDED = {*TOWNS, "Wiesmoor", "Tarmstedt", "Emsbüren", "Aerzen", "Ilsenburg", "Achim", "Osnabrück"}
-ROOT = Path("outputs/evaluation")
+ROOT = Path("outputs/evaluation-v2")
 FIELDS = {
     "review": ("label", "notes"),
     "websites": ("access", "date", "source", "branch", "address", "other_branches", "notes"),

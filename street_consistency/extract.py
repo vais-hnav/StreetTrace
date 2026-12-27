@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 from bs4 import BeautifulSoup
 
-from .comparison import Method, compare, postal_name
+from .comparison import HOUSE_TOKEN, Method, compare, postal_name, split_postal
 from .venues import key
 
 
@@ -20,6 +20,14 @@ class Evidence:
     uncertain: bool
 
 
+def scalar(value):
+    if isinstance(value, dict):
+        value = value.get("@value")
+    if isinstance(value, list) and len(value) == 1:
+        return scalar(value[0])
+    return str(value).strip() if isinstance(value, (str, int)) else ""
+
+
 def structured(obj, owner="", depth=0):
     if depth > 25:
         return
@@ -27,18 +35,21 @@ def structured(obj, owner="", depth=0):
         for item in obj:
             yield from structured(item, owner, depth+1)
     if isinstance(obj, dict):
-        if isinstance(obj.get("name"), str):
-            owner = obj["name"]
-        fields = [obj.get(k) for k in ("streetAddress", "postalCode", "addressLocality")]
-        if all(isinstance(v, str) and v.strip() for v in fields):
+        owner = scalar(obj.get("name")) or owner
+        fields = [scalar(obj.get(k)) for k in ("streetAddress", "postalCode", "addressLocality")]
+        if all(fields) and re.fullmatch(r"\d{5}", fields[1]):
             yield owner, *fields
         for k, item in obj.items():
             if k != "@context":
                 yield from structured(item, owner if k == "address" else "", depth+1)
 
 
-LINE = re.compile(r"(?:^|[\n,])\s*([^\n,]{2,90}?\s+\d+\s?[a-zA-Z]?)\s*[,\n ]+\s*(?:D-)?(\d{5})\s+([^\n,|]{2,70})")
-CAUTION = re.compile(r"impressum|headquarters|hauptsitz|firmensitz|branchenbuch|directory|zentrale", re.I)
+LINE = re.compile(
+    rf"(?:^|[\n,|•·;])\s*(?:Adresse:\s*)?([^\n,|•·;]{{2,90}}?(?:[ \t]+|(?<=str\.)){HOUSE_TOKEN})"
+    r"[\s,|•·;]+(?:D[E]?[- ])?(\d{5})[ \t]+([^\n,|•·;]{2,70})", re.I
+)
+NEUTRAL = {"kontakt", "contact", "adresse", "anfahrt", "öffnungszeiten", "standorte", "anschrift"}
+CAUTION = re.compile(r"impressum|verwaltung|geschäftsführung|sitz der gesellschaft|tripadvisor|yelp\.|gelbeseiten|headquarters|hauptsitz|firmensitz|branchenbuch|directory|zentrale", re.I)
 
 
 def extract(html, source):
@@ -55,40 +66,71 @@ def extract(html, source):
             continue
     for node in soup.select('script,style,template,noscript,[hidden],[aria-hidden=true],[style*="display:none"],[style*="display: none"]'):
         node.decompose()
-    for block in soup.select("address,p,li,div,section,footer"):
-        if block.find(["p", "address", "li", "div", "section"]):
+    for scope in soup.select('[itemtype$="/PostalAddress"],[itemprop="address"]'):
+        fields = []
+        for prop in ("streetAddress", "postalCode", "addressLocality"):
+            nodes = scope.select(f'[itemprop="{prop}"]')
+            if len(nodes) != 1 or nodes[0].find_parent(attrs={"itemscope": True}) is not scope:
+                break
+            fields.append(nodes[0].get("content") or nodes[0].get_text(" ", strip=True))
+        if len(fields) == 3 and all(fields) and re.fullmatch(r"\d{5}", fields[1]):
+            parent = scope.find_parent(attrs={"itemscope": True})
+            owner = parent.select_one('[itemprop="name"]') if parent else None
+            name = owner.get_text(" ", strip=True) if owner else title
+            found.append(Evidence(name, *fields, source, "Microdata",
+                                  uncertain or bool(CAUTION.search(name + " " + scope.get_text(" ")))))
+    for block in soup.select("address,p,li,div,section,footer,td,article"):
+        if block.find(["p", "address", "li", "div", "section", "td", "article"]):
             continue
-        text = block.get_text("\n", strip=True)
+        text = block.get_text("\n", strip=True).replace("\xa0", " ")
+        text = re.sub(r"[–—‑]", "-", text)
         if len(text) > 1200:
             continue
-        heading = block.find_previous(["h1", "h2", "h3", "h4"])
-        name = heading.get_text(" ", strip=True) if heading else ""
+        # Inline markup often splits postcodes and street names across spans.
+        text = re.sub(r"(\b\d{5})\s*\n", r"\1 ", text)
+        text = re.sub(r"(?<=[a-zäöü.])\n(?=\d{1,4}[a-z]?(?:[,\s]|$))", " ", text, flags=re.I)
         for match in LINE.finditer(text):
+            heading = block.find_previous(["h1", "h2", "h3", "h4"])
+            name = heading.get_text(" ", strip=True) if heading else ""
             prefix = text[:match.start()].strip().split("\n")[-1]
-            business = " ".join(filter(None, (name, prefix))) or title
-            found.append(Evidence(business, *match.groups(), source, "Visible text",
-                                  uncertain or bool(CAUTION.search(business))))
+            street, code, town = match.groups()
+            neutral = NEUTRAL | {key(town), ""}
+            business = next((part for part in (prefix, name) if key(part).strip(" :") not in neutral), title)
+            found.append(Evidence(business, street.strip(), code, town.strip(), source, "Visible text",
+                                  uncertain or bool(CAUTION.search(name + " " + text))))
     return found, [(a["href"], a.get_text(" ", strip=True)) for a in soup.select("a[href]")]
 
 
+GENERIC = {"hotel", "restaurant", "café", "cafe", "und", "gmbh", "bistro", "gasthaus",
+           "pension", "bar", "der", "die", "das", "zum", "zur", "gaststätte"}
+
+
 def identity(value):
-    return set(re.findall(r"\w{3,}", key(value))) - {"hotel", "restaurant", "café", "cafe", "und", "gmbh"}
+    return set(re.findall(r"\w{3,}", key(value))) - GENERIC
 
 
 def number(value):
-    match = re.search(r"\s(\d+\s?[a-z]?)$", key(value))
-    return match[1].replace(" ", "") if match else ""
+    return split_postal(value)[1]
 
 
 def assess(venue, evidence):
     if not evidence:
         return dict(status="no_address", reason="No complete address found on the pages checked.")
     branch = {(key(t), key(c)) for a in venue.addresses for t in a.towns for c in a.postcodes}
+    names = [identity(n) for n in venue.names]
     relevant = [e for e in evidence if (key(e.town), key(e.postcode)) in branch
-                and any(identity(n) and identity(n) <= identity(e.business) for n in venue.names)]
+                and any(n and n <= identity(e.business) for n in names)]
     unknown = dict(status="ambiguous", reason="Could not identify the branch from business name, town and postcode.")
     if len(venue.addresses) != 1 or len(branch) != 1 or not relevant:
         return dict(unknown, source=evidence[0].source, method=evidence[0].method)
+    numbers = {number(p) for a in venue.addresses for p in a.postal}
+    # Distinct branch numbers on a single locations page can identify a branch.
+    # Preserve conflicts across pages or when a number is missing.
+    if (len(numbers) == 1 and "" not in numbers and len({e.source for e in relevant}) == 1
+            and len({e.method for e in relevant}) == 1 and all(number(e.street) for e in relevant)):
+        exact = [e for e in relevant if number(e.street) in numbers]
+        if exact:
+            relevant = exact
     groups = {(postal_name(e.street, Method.EXPANDED), number(e.street)) for e in relevant}
     if len(groups) > 1:
         return dict(status="conflict", reason="Conflicting branch addresses. Check the sources manually.",
@@ -98,7 +140,6 @@ def assess(venue, evidence):
         return dict(status="unconfirmed", source=relevant[0].source, method=relevant[0].method,
                     reason="Directory, headquarters or legal notice only. Branch unconfirmed.")
     name, house = groups.pop()
-    numbers = {number(p) for a in venue.addresses for p in a.postal}
     if not name or not house or numbers != {house} or any(
         not postal_name(p, Method.EXPANDED) for a in venue.addresses for p in a.postal
     ):

@@ -21,6 +21,7 @@ from . import website, exports_web
 from .review import Selection, Decision, review
 from .access import COOKIE, AdminAccess, AdminRequired, read_password, require_local_origin
 from .comparison import LABELS, Method, compare
+from . import osm
 from .dataset import DEFAULT_DATA, Dataset, DatasetError, load_dataset
 from .candidate import inspect_link
 from .venues import Directory
@@ -66,7 +67,9 @@ def check_source(path: Path, dataset: Dataset) -> str:
     return SOURCE_OK
 
 
-def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
+def create_app(data: Path = DEFAULT_DATA, osm_path: Path | None = None) -> FastAPI:
+    osm_index = osm.load_osm(osm_path) if osm_path else None
+
     async def read_file() -> Dataset | str:
         try:
             return await asyncio.to_thread(load_dataset, data)
@@ -138,7 +141,7 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
     @app.get("/street")
     @app.get("/directory")
     @app.get("/audit.json")
-    async def browse(request: Request, method: Method = Method.BASIC, town: str = "",
+    async def browse(request: Request, method: Method = Method.EXPANDED, town: str = "",
                      street: str = "", q: str = "", group: str = "", status: str = "",
                      page: int = Query(1, ge=1)):
         directory = await get_directory()
@@ -163,7 +166,7 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
 
     @app.get("/lookup", response_class=HTMLResponse)
     async def lookup(request: Request, q: str = "", town: str = "", selected: str = "",
-                     limit: int = Query(40, ge=1), method: Method = Method.BASIC,
+                     limit: int = Query(40, ge=1), method: Method = Method.EXPANDED,
                      status: str = "all"):
         directory = await get_directory()
         if isinstance(directory, str):
@@ -180,6 +183,8 @@ def create_app(data: Path = DEFAULT_DATA) -> FastAPI:
         return render(request, "matches.html", matches=shown, total=len(matches),
                       checksum=app.state.snapshot.result().sha256, current=current, labels=LABELS, method=method, comparisons=comparisons,
                       proposal=inspect_link(directory, current) if current else None,
+                      osm_enabled=osm_index is not None,
+                      osm_match=osm.lookup(osm_index, current) if osm_index is not None and current else None,
                       statuses=statuses, counts=counts)
 
     @app.post("/retry")

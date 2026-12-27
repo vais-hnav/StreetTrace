@@ -87,3 +87,14 @@ def test_reference_memberships(reference):
     for street, totals in [("Poststraße", (3, 2)), ("Hauptstraße", (1, 2))]:
         groups = membership(reference.venues, "Tarmstedt", street, Method.EXPANDED)
         assert tuple(len(groups["both"] | groups[side]) for side in ("postal_only", "linked_only")) == totals
+
+
+def test_reference_scan(reference):
+    from collections import Counter
+    from street_consistency.comparison import Method, compare
+
+    for rule, expected in [
+        (Method.BASIC, dict(agree=1337, disagree=1125, ambiguous=114, missing=28)),
+        (Method.EXPANDED, dict(agree=1745, disagree=823, ambiguous=8, missing=28)),
+    ]:
+        assert Counter(compare(v, rule).status for v in reference.venues) == expected

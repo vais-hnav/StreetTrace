@@ -17,7 +17,7 @@ from .extract import CAUTION, number
 from .venues import key
 from .website import checked_url
 
-RULE = "expanded-v1"
+RULE = "expanded-v2"
 SECRET = secrets.token_bytes(32)
 
 

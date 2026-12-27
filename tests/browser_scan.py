@@ -11,6 +11,8 @@ def check(page, url, mode, width):
     page.set_viewport_size({"width": width, "height": 700 if width == 320 else 900})
     page.goto(url + "street")
     expect(page.locator(".mode")).to_contain_text(mode)
+    expect(page.get_by_label("Spelling rule")).to_have_value("expanded")
+    page.get_by_label("Spelling rule").select_option("basic")
     page.get_by_label("Town").fill("Wiesmoor")
     page.get_by_label("Street", exact=True).fill("Hauptstraße")
     page.get_by_role("button", name="Search").click()

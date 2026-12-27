@@ -111,3 +111,84 @@ def test_endpoint_redirect_and_size():
         response.status = status
         with pytest.raises(website.Blocked):
             asyncio.run(website.read_page(response, HOME, "example.org"))
+
+
+def test_locality_heading_and_branch_identity():
+    page = """<title>Locations | Flora</title><h2>Dorf</h2>
+      <p>Waldstr. 3 , 12345 Dorf<br>Mo – Fr</p>"""
+    assert result(page)["address"] == "Waldstr. 3, 12345 Dorf"
+    assert result(page.replace("h2>Dorf", "h2>Other"))["status"] == "ambiguous"
+    assert result(page.replace("Locations", "Zentrale"))["status"] == "unconfirmed"
+    assert result(page.replace("12345", "54321"))["status"] == "ambiguous"
+    assert result(page.replace("Waldstr. 3", "Waldstr. 1–3"))["status"] == "ambiguous"
+    assert result(page + page.replace("Waldstr.", "Hof"))["status"] == "conflict"
+    assert result(page + page.replace("3 ,", "5 ,"))["status"] == "found"
+    assert result(page + SCHEMA.replace('3"', '5"'))["status"] == "conflict"
+
+
+def test_structured_values_microdata_and_ranges():
+    wrapped = SCHEMA.replace('"12345"', '12345').replace('"Dorf"', '[{"@value":"Dorf"}]')
+    assert result(wrapped)["status"] == "found"
+    page = """<div itemscope><b itemprop="name">Hotel Flora</b>
+      <div itemprop="address" itemscope>
+        <meta itemprop="streetAddress" content="Waldstr. 3">
+        <meta itemprop="postalCode" content="12345">
+        <meta itemprop="addressLocality" content="Dorf">
+      </div></div>"""
+    assert result(page)["method"] == "Microdata"
+    assert result(page.replace('itemprop="postalCode"', ''))["status"] == "no_address"
+    hotel = replace(HOTEL, addresses=(replace(HOTEL.addresses[0], postal=(Literal("Waldstraße 3 - 5"),)),))
+    assert assess(hotel, extract(CONTACT.replace("3<br>", "3–5<br>"), HOME)[0])["status"] == "found"
+    assert assess(hotel, extract(CONTACT, HOME)[0])["status"] == "ambiguous"
+
+
+def test_broken_secondary_does_not_discard_evidence(monkeypatch):
+    visits = []
+
+    async def read(session, url, site):
+        visits.append(url.path)
+        if url.path == "/":
+            return url, '<a href="/impressum">Legal</a><a href="/anfahrt">Kontakt</a>'
+        if url.path == "/anfahrt":
+            return url, CONTACT
+        raise OSError()
+
+    monkeypatch.setattr(website, "read_page", read)
+    data = asyncio.run(website.check(HOTEL))
+    assert visits == ["/", "/anfahrt", "/impressum"]
+    assert data["partial"] and data["status"] == "found"
+    assert data["source"] == HOME + "anfahrt"
+
+
+def test_bounded_gzip_and_legacy_encoding():
+    import gzip
+
+    class Response:
+        status = 200
+        content_type = "text/html"
+        charset = None
+        headers = {"Content-Encoding": "gzip"}
+
+        def get(self, *args, **kwargs):
+            return self
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            pass
+
+        def raise_for_status(self):
+            pass
+
+        async def iter_chunked(self, size):
+            yield self.body
+
+    response = Response()
+    response.content = response
+    response.body = gzip.compress("Straße".encode("latin1"))
+    assert asyncio.run(website.read_page(response, HOME, "example.org"))[1] == "Straße"
+    for body in (response.body[:-3], b"bad", gzip.compress(b"x" * (website.LIMIT + 1))):
+        response.body = body
+        with pytest.raises(website.Blocked):
+            asyncio.run(website.read_page(response, HOME, "example.org"))

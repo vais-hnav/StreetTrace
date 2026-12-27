@@ -99,6 +99,9 @@ def check_overview(page, url, source):
     page.keyboard.press("Tab")
     expect(page.locator(".lookup-link")).to_be_focused()
     page.keyboard.press("Tab")
+    for path in ("/directory", "/street"):
+        expect(page.locator(f'.start a[href="{path}"]')).to_be_focused()
+        page.keyboard.press("Tab")
     expect(page.locator("#copy")).to_be_focused()
     expect(page.locator("#copy")).to_have_css("outline-width", "3px")
     page.keyboard.press("Enter")

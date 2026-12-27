@@ -27,6 +27,8 @@ def search(page, q, town, title):
 
 def check_comparisons(page, mode):
     detail = page.locator("#detail")
+    expect(page.get_by_label("Expanded")).to_be_checked()
+    page.get_by_label("Basic").check()
     search(page, "Gastro_g_100006574", "", "Kartoffelhaus")
     expect(detail.locator(".identity .badge")).to_have_text("Streets differ")
     expect(detail.locator(".metadata")).to_contain_text("Bierstr. 38")
@@ -46,6 +48,7 @@ def check_comparisons(page, mode):
             counts[2 * (postal != "hauptstrasse") + (linked != "hauptstrasse")] += 1
     assert groups == {"basic": [11, 3, 1, 15], "expanded": [11, 5, 1, 13]}, groups
     print(mode, "Wiesmoor", groups, flush=True)
+    page.get_by_label("Basic").check()
     page.locator("#status").select_option("ambiguous")
     expect(page.locator(".result-count")).to_have_text("1 venue")
     expect(detail.locator(".reason")).to_contain_text("unresolved")
@@ -54,7 +57,7 @@ def check_comparisons(page, mode):
     expect(page.locator(".option", has_text="Pizzeria Tulipano")).to_be_visible()
     page.locator("#status").select_option("missing")
     page.locator("#reset").click()
-    expect(page.get_by_label("Basic")).to_be_checked()
+    expect(page.get_by_label("Expanded")).to_be_checked()
     expect(page.locator(".result-count")).to_have_text("2604 venues")
 
 
@@ -71,7 +74,7 @@ def checks(page, url, mode):
     expect(page.locator(".option", has_text="Tarmstedt")).to_be_visible()
     search(page, "SAM Urban Baker", "Tarmstedt", "SAM Urban Baker")
     page.locator("#town").press("Tab")
-    expect(page.get_by_label("Basic")).to_be_focused()
+    expect(page.get_by_label("Expanded")).to_be_focused()
     page.keyboard.press("Tab")
     expect(page.locator("#status")).to_be_focused()
     page.keyboard.press("Tab")

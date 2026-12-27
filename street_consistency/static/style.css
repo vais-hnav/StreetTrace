@@ -232,3 +232,9 @@ footer svg { width: 15px; height: 15px; margin-top: 1px }
 .batch-actions { display:flex; flex-wrap:wrap; gap:8px }
 #export-cancel { background:white; border:1px solid var(--line); color:var(--pine) }
 .check-source button:disabled { opacity:.6; cursor:wait }
+.start { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center }
+.start a { display:inline-flex; align-items:center; min-height:44px }
+@media(max-width:540px) {
+  .start { width:100%; justify-content:space-between; font-size:14px }
+  .start .lookup-link { width:100%; justify-content:center }
+}

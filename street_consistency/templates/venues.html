@@ -24,7 +24,7 @@
         <fieldset>
           <legend>Spelling rule</legend>
           <div class="methods">
-            {% for method in ["basic", "expanded"] %}
+            {% for method in ["expanded", "basic"] %}
             <label>
               <input type="radio" name="method" value="{{ method }}" {% if loop.first %}checked{% endif %}>
               <span>{{ method|title }}</span>

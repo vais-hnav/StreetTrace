@@ -89,7 +89,7 @@ def test_launcher_uses_selected_file_and_loopback(capsys):
         patch.object(cli.uvicorn, "run") as run,
     ):
         cli.main()
-    create_app.assert_called_once_with(TINY)
+    create_app.assert_called_once_with(TINY, None)
     run.assert_called_once_with(create_app.return_value, host="127.0.0.1", port=8000)
     assert "http://127.0.0.1:8000/" in capsys.readouterr().out
 
@@ -117,3 +117,21 @@ async def test_scan_and_audit():
         assert audit[0]["rule"] == "expanded"
         assert audit[0]["addresses"][0]["postal"] == ["Beispielstraße 5"]
         assert "websites" not in audit[0]
+
+
+async def test_local_osm_is_reference_only(tmp_path):
+    import json
+    path = tmp_path / "area.json"
+    item = dict(type="node", id=42, tags={"name": "Fictional Café", "addr:postcode": "01234",
+                "addr:city": "Testdorf", "addr:street": "<Hill>", "addr:housenumber": "4"})
+    for items, expected in [([item], True), ([item, dict(item, id=43)], False),
+                            ([dict(item, tags={**item["tags"], "addr:housenumber": "5"})], False)]:
+        path.write_text(json.dumps({"elements": items}))
+        app = web.create_app(TINY.with_name("review.ttl"), path)
+        async with app.router.lifespan_context(app):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app),
+                                          base_url="http://127.0.0.1:8000") as client:
+                html = (await client.get("/lookup")).text
+                assert ("&lt;Hill&gt; 4" in html) == expected
+                assert "OpenStreetMap" in html and "Pending" in html
+                assert "Hill" not in (await client.get("/audit.json")).text

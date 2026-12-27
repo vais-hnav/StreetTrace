@@ -29,11 +29,11 @@
 #detail .metadata { margin-top: 24px }
 #detail .metadata > div { min-height: 79px }
 #detail .metadata strong { display: block; white-space: pre-wrap }
-#detail details dl { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; padding: 10px 0 16px }
+#detail > details dl { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 10px; padding: 10px 0 16px }
 .lookup footer { overflow-wrap: anywhere }
 @media (max-width: 980px) {
   .workspace { gap: 15px }
-  #detail details dl { grid-template-columns: 1fr; gap: 4px }
+  #detail > details dl { grid-template-columns: 1fr; gap: 4px }
 }
 @media (max-width: 730px) {
   .workspace { display: block }
@@ -143,3 +143,16 @@ html:has(dialog[open]) { overflow:hidden }
 .review .warning { color:#783907; background:#fff0d9; padding:12px }
 .candidate button:not(.cancel) { background:var(--pine); color:white; margin-top:8px }
 .candidate button:disabled { opacity:.55; cursor:default }
+.comparison h3 { margin-bottom:12px }
+.comparison .alternative { margin:2px 0; border-bottom:1px solid #cfdfd8 }
+.comparison summary::before { content:"+"; font-size:18px }
+.comparison details[open] summary::before { content:"−" }
+.comparison .alternative dl { grid-template-columns:repeat(2,minmax(0,1fr)); padding:0 }
+.comparison .reason { margin:10px 0 4px }
+#report[data-status=found] strong { color:var(--teal) }
+#report[data-status=conflict] { border-left:3px solid #bb651d; padding-left:12px }
+#report a { font-size:14px }
+@media(max-width:540px) {
+  .rule dl, #detail .comparison .alternative dl { grid-template-columns:1fr; gap:6px }
+  .rule dl div { display:grid; grid-template-columns:48px minmax(0,1fr); align-items:baseline }
+}

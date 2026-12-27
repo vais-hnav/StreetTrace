@@ -21,7 +21,7 @@ Here `schema:` means `https://schema.org/` and `moto:` means `https://motores.ai
 
 ## Reproduce the observation
 
-Use the [reference input](../README.md#use-the-course-dataset) and install [test dependencies](../README.md#test). Run the following from the repository root.
+Use the [reference input](guide.md#use-the-course-dataset) and install [test dependencies](guide.md#test). Run the following from the repository root.
 
 ```sh
 .venv/bin/python -m pytest -qs tests/test_venues.py::test_reference_memberships
@@ -61,7 +61,7 @@ The address node gives Poststraße 1. Street 815877491 gives Hauptstraße in cit
 ## What was evaluated?
 
 - **Input profile.** The reference snapshot has 2,604 venue IDs. Of these, 2,273 have a listed URL. Among the 15 reserved IDs, nine have a listed URL. Neither count measures page access or extraction.
-- **Fictional rehearsal.** The [offline demonstration](../README.md#offline-demo) replaces one link on a disposable graph. The original, postal values and neighbouring link survive. In [the scoring test](../tests/test_evaluation.py), the first synthetic row deliberately labels Teststraße and Teststr. as `disagree`. Expanded predicts `agree`, accounting for its one missed disagreement. This tests how the scorer counts errors.
+- **Fictional rehearsal.** The [offline demonstration](guide.md#offline-demo) replaces one link on a disposable graph. The original, postal values and neighbouring link survive. In [the scoring test](../tests/test_evaluation.py), the first synthetic row deliberately labels Teststraße and Teststr. as `disagree`. Expanded predicts `agree`, accounting for its one missed disagreement. This tests how the scorer counts errors.
 - **Human evaluation pending.** No labels were supplied for the 15 comparisons, 15 website assessments or five separate proposal reviews. Both confusion tables, website accuracy and coverage, wrong branches, proposal support and real before/after effects remain unknown. No real approvals were supplied.
 
-After [blind review](../README.md#blind-review), join a local `scores.json` entry in `cases` by full venue ID to `frozen.json → labels → review` and the same row of `review.csv`. Verify the manifest, label and both predictions before counting the corresponding table cells. Keep that trail private. A replay measures extraction on saved pages only. The small town sample and ordered proposals cannot estimate directory-wide accuracy.
+After [blind review](guide.md#blind-review), join a local `scores.json` entry in `cases` by full venue ID to `frozen.json → labels → review` and the same row of `review.csv`. Verify the manifest, label and both predictions before counting the corresponding table cells. Keep that trail private. A replay measures extraction on saved pages only. The small town sample and ordered proposals cannot estimate directory-wide accuracy.

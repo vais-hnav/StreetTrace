@@ -61,11 +61,22 @@
         <small>{{ "From the directory" if current.websites else "No URL in the graph" }}</small>
       </dd>
     </div>
+    {% if osm_enabled %}
+    <div>
+      <dt>OpenStreetMap</dt>
+      <dd>{% if osm_match %}<strong>{{ osm_match[0] }}</strong>
+        <small>Local extract · {{ osm_match[1] }} · For reference only</small>
+        {% else %}No unique match in the local extract.{% endif %}
+        <small><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></small>
+      </dd>
+    </div>
+    {% endif %}
   </dl>
   <section class="comparison" aria-label="Street comparison">
     <h3>How the names compare</h3>
-    <p>Both rules ignore case, extra spaces and simple postal house numbers. They treat “ß” as “ss”. Expanded also reads a final “str.” as “straße”.</p>
-    {% for rule, result in comparisons.items() %}
+    {% for rule in [method, "basic" if method == "expanded" else "expanded"] %}
+    {% set result = comparisons[rule] %}
+    {% if not loop.first %}<details class="alternative"><summary>Compare with {{ rule|title }}</summary>{% endif %}
     <div class="rule" data-method="{{ rule }}" {% if rule == method %}aria-current="true"{% endif %}>
       <div class="rule-title"><strong>{{ rule|title }}</strong>{{ status_label(result.status) }}</div>
       <dl>
@@ -73,16 +84,17 @@
         <div><dt>Linked</dt><dd>{{ result.linked|join(" / ") or "—" }}</dd></div>
       </dl>
     </div>
+    {% if not loop.first %}</details>{% endif %}
     {% endfor %}
     <p class="reason"><b>{{ method|title }}</b> · {{ comparisons[method].reason }}
       {% if comparisons[method].status in ("missing", "ambiguous") %}
         The comparison remains unresolved.
-      {% elif comparisons.basic.status == "disagree" and comparisons.expanded.status == "agree" %}
-        Expanding “str.” resolves the spelling difference.
       {% elif comparisons[method].status == "disagree" %}
         The directory alone cannot tell which address is correct.
       {% endif %}
     </p>
+    <small>{% if method == "expanded" %}Expanded handles ranges, hyphens, common spelling variants and abbreviations such as Str.
+      {% else %}Basic ignores case, extra spaces and simple house numbers. Switch to Expanded for ranges and spelling variants.{% endif %}</small>
   </section>
   {% include "candidate.html" %}
   <details>

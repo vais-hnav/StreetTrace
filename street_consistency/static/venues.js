@@ -124,6 +124,7 @@ offline.onchange = () => {
   sessionStorage.setItem("offline", offline.checked ? "yes" : "no");
   cancelCheck();
   const report = document.getElementById("report");
+  if (report) delete report.dataset.status;
   if (report) report.textContent = offline.checked ? "Offline · Website check skipped." : "Select the venue again to check.";
 };
 
@@ -171,6 +172,7 @@ function prepareWebsite(confirmed) {
     if (offline.checked) return;
     reading = new AbortController();
     const id = sequence;
+    delete report.dataset.status;
     report.textContent = "Checking the listed website…";
     try {
       const response = await post("/check", {...selection, request_id: id, choice}, reading.signal);
@@ -184,7 +186,10 @@ function prepareWebsite(confirmed) {
           : "⚠ Blocked · Resolve conflicting website evidence before proposing a change.";
         detail.querySelector(".target").textContent = "Graph match only";
       }
-      report.textContent = data.address || data.reason;
+      report.dataset.status = data.status;
+      const headline = document.createElement(data.address ? "strong" : "span");
+      headline.textContent = data.address || data.reason;
+      report.replaceChildren(headline);
       const note = document.createElement("small");
       note.textContent = [data.address && data.reason, data.method, data.checked].filter(Boolean).join(" · ");
       report.append(note);

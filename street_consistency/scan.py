@@ -26,6 +26,6 @@ def audit(rows, method):
     return [
         dict(venue=str(v.id), names=v.names, cities=v.cities,
              addresses=[asdict(a) for a in v.addresses], streets=[asdict(s) for s in v.streets],
-             rule=method.value, version=1, **asdict(result))
+             rule=method.value, version=2 if method == Method.EXPANDED else 1, **asdict(result))
         for v, result in rows
     ]
