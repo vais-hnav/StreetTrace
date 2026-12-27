@@ -9,7 +9,7 @@
 <main class="wrap lookup">
   {% include "nav.html" %}
   <div class="lead">
-    <div><h1>Venue lookup</h1><p>Choose a venue to check its streets and listed website.</p></div>
+    <div><h1>Venue lookup</h1><p>{% if live_osm %}Opening a venue checks its website and sends rounded coordinates to OpenStreetMap via Overpass. Choose Offline to skip both.{% else %}Choose a venue to check its website and the local OpenStreetMap extract.{% endif %}</p></div>
     <label class="offline"><input type="checkbox" id="offline"> Offline</label>
 
   </div>
@@ -66,8 +66,17 @@
         {% endif %}
       </dd>
     </div>
+    {% if live_osm %}
+    <div class="maprow">
+      <dt>OpenStreetMap</dt>
+      <dd>
+        <div id="map-report" role="status"></div>
+        <small><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · Reference only</small>
+      </dd>
+    </div>
+    {% endif %}
   </template>
   <div id="announcement" class="sr" role="status"></div>
-  <footer>{{ filename }} · Opening a venue checks its listed website unless Offline is selected.</footer>
+  <footer>{{ filename }} · Offline skips external lookups.</footer>
 </main>
 {% endblock %}

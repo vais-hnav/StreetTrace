@@ -1,6 +1,6 @@
 # StreetTrace detailed guide
 
-[Quick start](../README.md) · [Street comparison](#compare-street-names) · [Website checks](#check-a-listed-website) · [Review](#review-privately-in-admin-mode) · [Export](#create-a-corrected-dataset) · [Tests](#test) · [Evaluation](#blind-review)
+[Quick start](../README.md) · [Street comparison](#compare-street-names) · [Website checks](#check-a-listed-website) · [OpenStreetMap](#openstreetmap-checks) · [Review](#review-privately-in-admin-mode) · [Export](#create-a-corrected-dataset) · [Tests](#test) · [Evaluation](#blind-review)
 
 **Labeling the assessment?** Start with the [blind review instructions](#blind-review) before using any searches or opening predictions. Keep the assessment and demo separate.
 
@@ -123,7 +123,17 @@ The checker prefers contact and location links over legal notices. A town headin
 
 After selecting a venue in Admin mode, expand **Record manual observation**. Enter the observed branch address, source URL, date and method. The server stores each observation with the venue ID and input checksum under `outputs/observations/` outside the web root. Saving leaves the graph untouched.
 
-### Optional OpenStreetMap reference
+### OpenStreetMap checks
+
+Opening a venue starts a separate map check, even if its website fails. The OpenStreetMap row shows the address, source link, check time and how the street compares with each graph value using Expanded. It cannot authorize a correction or supply missing website evidence.
+
+Select **Offline** before opening a venue to skip external checks. For an eligible venue, StreetTrace reads a single GeoSPARQL point via `geo:hasGeometry` and `geo:asWKT`. It sends coordinates rounded to three decimal places and a 180 m search radius to [Overpass](https://overpass-api.de/api/interpreter). This reveals an approximate location. The venue name, address and search text stay out of the map query.
+
+StreetTrace checks named nodes, ways and relations locally within 100 m of the original point, using centers for ways and relations. It requires a venue name and a single postal record with town, postcode and house number. Distinctive name words must match in order after removing generic terms such as Café. Conflicting town, postcode or house number tags exclude a candidate. The disputed street plays no part in selection.
+
+Multiple candidates or more than 200 objects leave the result unresolved. A unique object needs both a street and house number to display an address. Missing town or postcode values stay blank. A match can still be wrong or outdated. Use the source link to check the branch. A busy or unavailable service offers a retry. The server allows one request at a time, at least a second apart, with a ten-second timeout and a 1 MiB response limit. It caches up to 256 assessed results in memory for one hour.
+
+**Local option** — Launching with `--osm` replaces live map checks with a local extract, available even in Offline mode.
 
 To compare with an existing local Overpass JSON response, keep a small extract under the ignored `data/` directory and run the following command.
 

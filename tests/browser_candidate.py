@@ -23,7 +23,9 @@ if __name__ == "__main__":
     with sync_playwright() as pw, server(password=password) as url:
         browser = pw.chromium.launch(channel=os.getenv("BROWSER_CHANNEL", "chrome") or None)
         page = browser.new_page()
-        page.route("**/check", lambda route: route.fulfill(json=dict(
+        page.route(url + "osm/check", lambda route: route.fulfill(json=dict(
+            route.request.post_data_json, status="no_match", reason="No matching object.")))
+        page.route(url + "check", lambda route: route.fulfill(json=dict(
             route.request.post_data_json, status="found", postal_match="differs",
             linked_match="matches", reason="Contradiction")))
         for width, height in [(1440, 900), (768, 1024), (390, 844), (320, 700), (720, 450)]:

@@ -69,6 +69,7 @@ def check_source(path: Path, dataset: Dataset) -> str:
 
 def create_app(data: Path = DEFAULT_DATA, osm_path: Path | None = None) -> FastAPI:
     osm_index = osm.load_osm(osm_path) if osm_path else None
+    live_osm = osm.LiveOSM()
 
     async def read_file() -> Dataset | str:
         try:
@@ -128,7 +129,7 @@ def create_app(data: Path = DEFAULT_DATA, osm_path: Path | None = None) -> FastA
 
     @app.get("/venues", response_class=HTMLResponse)
     async def venue_page(request: Request):
-        return render(request, "venues.html", labels=LABELS)
+        return render(request, "venues.html", labels=LABELS, live_osm=osm_index is None)
 
     async def get_directory():
         snapshot = await asyncio.shield(app.state.snapshot)
@@ -244,6 +245,14 @@ def create_app(data: Path = DEFAULT_DATA, osm_path: Path | None = None) -> FastA
         if venue is None:
             raise HTTPException(404, "Unknown venue")
         return venue
+
+    @app.post("/osm/check", dependencies=[Depends(require_local_origin)])
+    async def check_map(selection: Selection):
+        venue = await resolve(selection)
+        if osm_index is not None:
+            raise HTTPException(409, "This server uses a local OpenStreetMap extract.")
+        result = await live_osm.check(app.state.snapshot.result().graph, venue)
+        return dict(result, venue=str(venue.id))
 
     @app.post("/check", dependencies=[Depends(require_local_origin)])
     async def check_site(request: Request, selection: Check):

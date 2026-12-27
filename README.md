@@ -1,6 +1,6 @@
 # StreetTrace
 
-StreetTrace shows where a venue’s postal address and its linked street disagree. Search by venue or street, check a venue’s website, and export reviewed corrections without changing the original dataset.
+StreetTrace shows where a venue’s postal address and its linked street disagree. Search by venue or street, compare website and OpenStreetMap addresses, and export reviewed corrections without changing the original dataset.
 
 ## Try the demo
 
@@ -23,5 +23,7 @@ Put `motores_niedersachsen_gastro.ttl` next to this README if it’s missing. Af
 ```sh
 .venv/bin/python -m street_consistency
 ```
+
+Opening a venue checks its listed website and sends rounded coordinates to Overpass for OpenStreetMap results. Select **Offline** first to skip both requests.
 
 See the [detailed guide](docs/guide.md) for all features, review and export settings, tests, and evaluation.

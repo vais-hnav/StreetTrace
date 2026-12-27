@@ -49,12 +49,12 @@ async function update(action = "search") {
     const confirmed = (action === "open" && params.get("selected") === selected) || (action === "submit" && single);
     if (action === "submit" && current && !single) {
       const hint = document.createElement("small");
-      hint.textContent = "Choose a venue below. No website checked.";
+      hint.textContent = "Choose a venue below. No external checks started.";
       document.querySelector(".result-count").append(hint);
       message.textContent = count + ". " + hint.textContent;
       hint.scrollIntoView({block: "nearest"});
     }
-    if (current) prepareWebsite(confirmed);
+    if (current) prepareEvidence(confirmed);
     if (current && confirmed) {
       if (phone.matches) {
         lastY = scrollY;
@@ -116,14 +116,18 @@ const offline = document.getElementById("offline");
 offline.checked = sessionStorage.getItem("offline") === "yes";
 let sequence = 0;
 let reading;
+let mapping;
 function cancelCheck() {
   sequence++;
   reading?.abort();
+  mapping?.abort();
 }
 offline.onchange = () => {
   sessionStorage.setItem("offline", offline.checked ? "yes" : "no");
   cancelCheck();
   const report = document.getElementById("report");
+  const map = document.getElementById("map-report");
+  if (map) map.textContent = offline.checked ? "Offline · Map check skipped." : "Select the venue again to check.";
   if (report) delete report.dataset.status;
   if (report) report.textContent = offline.checked ? "Offline · Website check skipped." : "Select the venue again to check.";
 };
@@ -133,7 +137,7 @@ function post(path, body, signal) {
     body: JSON.stringify(body), signal});
 }
 
-function prepareWebsite(confirmed) {
+function prepareEvidence(confirmed) {
   const detail = document.getElementById("detail");
   const selection = {venue: selected, checksum: detail.dataset.checksum};
   detail.querySelector(".metadata").append(document.getElementById("website").content.cloneNode(true));
@@ -168,7 +172,8 @@ function prepareWebsite(confirmed) {
     report.append(control);
   }
   async function read(choice) {
-    cancelCheck();
+    reading?.abort();
+    sequence++;
     if (offline.checked) return;
     reading = new AbortController();
     const id = sequence;
@@ -210,8 +215,52 @@ function prepareWebsite(confirmed) {
       button("Retry", choice);
     }
   }
+  const map = detail.querySelector("#map-report");
+  if (map) {
+    if (offline.checked) map.textContent = "Offline · Map check skipped.";
+    else if (confirmed) checkMap(map, selection);
+    else map.textContent = "Select a venue to check OpenStreetMap.";
+  }
   if (offline.checked) report.textContent = "Offline · Website check skipped.";
   else if (confirmed) read();
   else report.textContent = "Select a venue to check its listed website.";
+}
+async function checkMap(map, selection) {
+  mapping?.abort();
+  const controller = new AbortController();
+  mapping = controller;
+  map.textContent = "Checking OpenStreetMap…";
+  function retry() {
+    const button = document.createElement("button");
+    button.textContent = "Retry map check";
+    button.onclick = () => checkMap(map, selection);
+    map.append(button);
+  }
+  try {
+    const response = await post("/osm/check", selection, controller.signal);
+    if (!response.ok) throw Error();
+    const data = await response.json();
+    if (controller.signal.aborted || data.venue !== selected) return;
+    const headline = document.createElement(data.address ? "strong" : "span");
+    headline.textContent = data.address || data.reason;
+    map.replaceChildren(headline);
+    const note = document.createElement("small");
+    note.textContent = [data.address && data.reason, data.checked && "Overpass",
+      data.checked, data.cached && "Cached"].filter(Boolean).join(" · ");
+    map.append(note);
+    if (data.source) {
+      const link = document.createElement("a");
+      link.href = data.source;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = "View " + data.ref + " ↗";
+      map.append(link);
+    }
+    if (["busy", "unavailable"].includes(data.status)) retry();
+  } catch {
+    if (controller.signal.aborted) return;
+    map.textContent = "Map check unavailable.";
+    retry();
+  }
 }
 update();

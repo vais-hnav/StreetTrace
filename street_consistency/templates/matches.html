@@ -62,10 +62,11 @@
       </dd>
     </div>
     {% if osm_enabled %}
-    <div>
+    <div class="maprow">
       <dt>OpenStreetMap</dt>
-      <dd>{% if osm_match %}<strong>{{ osm_match[0] }}</strong>
-        <small>Local extract · {{ osm_match[1] }} · For reference only</small>
+      <dd>{% if osm_match %}<strong>{{ osm_match.address }}</strong>
+        <small>Local extract · {{ osm_match.reason }} For reference only.</small>
+        <a href="{{ osm_match.source }}" target="_blank" rel="noopener noreferrer">{{ osm_match.ref }}</a>
         {% else %}No unique match in the local extract.{% endif %}
         <small><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a></small>
       </dd>
