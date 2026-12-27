@@ -1,10 +1,10 @@
 # StreetTrace
 
-StreetTrace compares a venue’s postal address with its linked street in a local RDF knowledge graph. Search by venue or street, browse differences across the directory and check a selected venue’s website. Reviewed corrections can be exported to a separate Turtle file. The original stays unchanged.
+StreetTrace shows where a venue’s postal address and its linked street disagree. Search by venue or street, check a venue’s website, and export reviewed corrections without changing the original dataset.
 
-## Run locally
+## Try the demo
 
-Use Python 3.13 on macOS or Linux. From the project root, start with the included fictional venues.
+With Python 3.13 installed, open a terminal in the StreetTrace folder and run these commands on macOS or Linux.
 
 ```sh
 python3.13 -m venv .venv
@@ -12,23 +12,16 @@ python3.13 -m venv .venv
 .venv/bin/python -m street_consistency --data tests/fixtures/export.ttl
 ```
 
-Open [StreetTrace](http://127.0.0.1:8000), choose **Find a venue**, select **Offline** and search for **Fictional Café**. Compare Teststraße 4 in yellow with Altweg in blue. Press Ctrl+C in the terminal to stop.
+Open [StreetTrace](http://127.0.0.1:8000). Choose **Find a venue**, select **Offline**, and search for **Fictional Café**. You’ll see **Teststraße 4** beside **Altweg**.
 
-## Use the course dataset
+Press **Ctrl+C** in the terminal to stop the app.
 
-Place an authorized copy of `motores_niedersachsen_gastro.ttl` in the project root. The course file is excluded from Git.
+## Run with the course dataset
+
+Put `motores_niedersachsen_gastro.ttl` next to this README if it’s missing. After setup, run the app with this command.
 
 ```sh
 .venv/bin/python -m street_consistency
 ```
 
-Try **Hauptstraße** in **Wiesmoor** under **Search a street**. Expanded handles spelling variants and house number ranges. Basic shows the original comparison. Street and directory searches always run offline.
-
-For review and export, set `STREETTRACE_ADMIN_PASSWORD` before launch. See the [detailed guide](docs/guide.md) for setup, optional local OpenStreetMap data, browser checks and evaluation. The [graph diagram](docs/evidence.md) explains both address paths.
-
-## Run tests
-
-```sh
-.venv/bin/python -m pip install -r requirements-dev.txt
-.venv/bin/python -m pytest -q
-```
+See the [detailed guide](docs/guide.md) for all features, review and export settings, tests, and evaluation.

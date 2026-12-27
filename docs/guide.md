@@ -1,4 +1,6 @@
-# StreetTrace guide
+# StreetTrace detailed guide
+
+[Quick start](../README.md) · [Street comparison](#compare-street-names) · [Website checks](#check-a-listed-website) · [Review](#review-privately-in-admin-mode) · [Export](#create-a-corrected-dataset) · [Tests](#test) · [Evaluation](#blind-review)
 
 **Labeling the assessment?** Start with the [blind review instructions](#blind-review) before using any searches or opening predictions. Keep the assessment and demo separate.
 
@@ -11,10 +13,10 @@ From the repository root, use Python 3.13 and a virtual environment. On macOS or
 ```sh
 python3.13 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m street_consistency --data tests/fixtures/tiny.ttl
+.venv/bin/python -m street_consistency --data tests/fixtures/export.ttl
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The fixture has two venues, one street and seven triples. Its checksum differs from the reference file. Press Ctrl+C to stop the server. Use `--port 8001` if needed.
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). The demo includes four fictional venues. Try **Fictional Café** with **Offline** selected. Its checksum differs from the reference file. Press Ctrl+C to stop the server. Use `--port 8001` if needed.
 
 ### Use the course dataset
 
@@ -77,7 +79,7 @@ The server starts in **User mode**. With no password configured it offers no sig
 
 ```sh
 STREETTRACE_ADMIN_PASSWORD="$(.venv/bin/python -c 'from getpass import getpass; print(getpass("Local admin password: "))')" \
-  .venv/bin/python -m street_consistency --data tests/fixtures/tiny.ttl
+  .venv/bin/python -m street_consistency --data tests/fixtures/export.ttl
 ```
 
 Choose **Admin sign in**, enter the same password and select **Check source file**. Verify that the file matches the loaded copy. Select **Sign out** to return to User mode. The server also expires sessions after 30 minutes or on restart. This is a local, single-server application. Keep it on loopback.
